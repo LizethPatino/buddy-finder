@@ -66,6 +66,7 @@ Built together by the Buddy Finder team.
 | --- | --- |
 | Apoorv | Frontend development, responsive UI and API integration |
 | Atul Mathur | Database |
+| Anggy Patiño | Team lead and Backend: API, login and roles, matching and external APIs |
 
 Each of us adds our own row in our first pull request. How we work: [CONTRIBUTING.md](CONTRIBUTING.md).
 
