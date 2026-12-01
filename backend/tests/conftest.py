@@ -73,6 +73,40 @@ def connect(db_urls):
 
 
 @pytest.fixture
+def app(db_urls, connect):
+    """The Flask app connected as bf_app, starting each test with no events."""
+    connect().execute("DELETE FROM events")  # cascades to tickets, groups and opt-ins
+    return create_app({
+        "TESTING": True,
+        "SQLALCHEMY_DATABASE_URI": db_urls["bf_app"],
+        "JWT_SECRET_KEY": "test-secret-at-least-32-bytes-long!!",
+    })
+
+
+@pytest.fixture
+def client(app):
+    """HTTP test client for the API."""
+    return app.test_client()
+
+
+@pytest.fixture
+def auth_header(app, connect):
+    """Return an Authorization header for a new user with the given role."""
+    from flask_jwt_extended import create_access_token
+
+    def _header(role="staff"):
+        user_id = connect().execute(
+            "INSERT INTO users (name, email, password_hash, role) VALUES ('T', %s, 'x', %s) RETURNING id",
+            (f"{uuid.uuid4().hex}@qmul.ac.uk", role),
+        ).fetchone()[0]
+        with app.app_context():
+            token = create_access_token(identity=str(user_id), additional_claims={"role": role})
+        return {"Authorization": f"Bearer {token}"}, user_id
+
+    return _header
+
+
+@pytest.fixture
 def event_with_students(connect):
     """Insert an event and n students holding tickets for it. Returns (event_id, [user_ids])."""
     conn = connect()
