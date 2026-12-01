@@ -159,6 +159,12 @@ ENV/
 env.bak/
 venv.bak/
 
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
 # Conda environments
 conda-meta/
 
