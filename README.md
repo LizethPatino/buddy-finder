@@ -65,7 +65,7 @@ Built together by the Buddy Finder team.
 | Name | Area |
 | --- | --- |
 | Apoorv | Frontend development, responsive UI and API integration |
-| Ahsan | Infrastructure: Docker, Kubernetes, HTTPS, autoscaling and CI/CD |
+| Ahsan | Infrastructure: Docker, Kubernetes, HTTPS, autoscaling and CI/CD, Clickup (PM) |
 | Atul Mathur | Database |
 | Anggy Patiño | Team lead and Backend: API, login and roles, matching and external APIs |
 
