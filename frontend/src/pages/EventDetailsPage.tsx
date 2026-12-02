@@ -4,14 +4,15 @@
  * to submit interests for buddy group matching.
  */
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import InterestSelector from '../components/InterestSelector';
+import ApiStatus from '../components/ApiStatus';
 
-import { mockEvents } from '../data/mockEvents';
+import { getEventById, toBuddyEvent } from '../api/eventsApi';
+import { useApiResource } from '../hooks/useApiResource';
 import { mockInterests } from '../data/mockInterests';
-import { mockClaimedEventIds } from '../data/mockTickets';
 
 import type { BuddyEvent } from '../types/event';
 import type { OptInRequest } from '../types/interest';
@@ -20,14 +21,16 @@ import './EventDetailsPage.css';
 
 interface EventDetailsContentProps {
   event: BuddyEvent;
+  hasTicket: boolean;
 }
 
 /**
- * Displays event information and manages demonstration
- * ticket eligibility and interest submission.
+ * Displays event information and the matching interface.
+ * Matching remains disabled until API integration is complete.
  */
 function EventDetailsContent({
   event,
+  hasTicket,
 }: EventDetailsContentProps) {
 
   const [selectedInterestIds, setSelectedInterestIds] =
@@ -37,9 +40,6 @@ function EventDetailsContent({
     useState<OptInRequest | null>(null);
 
   const [isEditing, setIsEditing] = useState(false);
-
-  const hasTicket =
-    mockClaimedEventIds.includes(event.id);
 
   const isSubmitted =
     submittedRequest !== null && !isEditing;
@@ -133,8 +133,8 @@ function EventDetailsContent({
             }
           >
             {hasTicket
-              ? 'Ticket claimed · Demo'
-              : 'Ticket required · Demo'}
+              ? 'Ticket claimed'
+              : 'Ticket status not verified'}
           </span>
 
           <h2>{event.title}</h2>
@@ -176,20 +176,21 @@ function EventDetailsContent({
 
         {!hasTicket ? (
 
-          /* Student without a claimed ticket */
+          /* Ticket ownership has not been verified */
           <div className="ticket-notice">
-            <h3>Ticket required</h3>
+              <h3>Matching temporarily unavailable</h3>
 
-            <p>
-              You must claim a ticket for this event
-              before joining a buddy group.
-            </p>
+              <p>
+                A claimed ticket is required before joining
+                a buddy group.
+              </p>
 
-            <p>
-              Ticket integration will be available
-              after the backend is connected.
-            </p>
-          </div>
+              <p className="matching-demo-notice">
+                Event information is loaded from the API.
+                Ticket verification and matching integration
+                are pending.
+              </p>
+            </div>
 
         ) : (
 
@@ -346,40 +347,115 @@ function EventDetailsContent({
  * Retrieves an event using the route parameter.
  * Handles unknown event IDs.
  */
-function EventDetailsPage() {
 
-  const { eventId } = useParams();
+/**
+ * Loads event details from the REST API.
+ */
+function EventDetailsLoader({
+  eventId,
+}: {
+  eventId: number;
+}) {
 
-  const event = mockEvents.find(
-    (item) => String(item.id) === eventId
+  const loadEvent = useCallback(
+    async (signal: AbortSignal) => {
+      const response = await getEventById(
+        eventId,
+        signal
+      );
+
+      return toBuddyEvent(response);
+    },
+    [eventId]
   );
 
-  if (!event) {
+  const { state, retry } = useApiResource(loadEvent);
+
+  if (state.status === 'loading') {
     return (
       <main className="main-container">
+        <ApiStatus
+          status="loading"
+          message="Loading event details..."
+        />
+      </main>
+    );
+  }
 
+  if (state.status === 'error') {
+    const notFound = state.error.status === 404;
+
+    return (
+      <main className="main-container">
         <section className="page-panel">
 
-          <h2>Event not found</h2>
+          <h2>
+            {notFound
+              ? 'Event not found'
+              : 'Unable to load event'}
+          </h2>
 
-          <p>
-            The requested event is unavailable.
-          </p>
+          <ApiStatus
+            status="error"
+            message={
+              notFound
+                ? 'The requested event is unavailable.'
+                : state.error.message
+            }
+            onRetry={notFound ? undefined : retry}
+          />
 
           <Link to="/events" className="back-link">
             ← Back to events
           </Link>
 
         </section>
-
       </main>
     );
   }
 
   return (
     <EventDetailsContent
-      key={event.id}
-      event={event}
+      key={state.data.id}
+      event={state.data}
+      hasTicket={false}
+    />
+  );
+}
+
+/**
+ * Validates the route parameter before loading an event.
+ */
+function EventDetailsPage() {
+
+  const { eventId } = useParams();
+
+  const numericId = Number(eventId);
+
+  const validId =
+    /^\d+$/.test(eventId ?? '') &&
+    Number.isSafeInteger(numericId) &&
+    numericId > 0;
+
+  if (!validId) {
+    return (
+      <main className="main-container">
+        <section className="page-panel">
+          <h2>Event not found</h2>
+          <p>Invalid event identifier.</p>
+
+          <Link to="/events" className="back-link">
+            ← Back to events
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <EventDetailsLoader
+      key={numericId}
+      eventId={numericId}
     />
   );
 }
