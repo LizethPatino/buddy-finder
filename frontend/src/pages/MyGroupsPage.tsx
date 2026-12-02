@@ -1,12 +1,13 @@
 
 /**
  * Student buddy groups screen.
+ * Actual group retrieval requires authentication.
  */
 
-import GroupSummary from '../components/GroupSummary';
+import ApiStatus from '../components/ApiStatus';
 
 /**
- * Displays the student's current buddy group.
+ * Displays the current availability of buddy groups.
  */
 function MyGroupsPage() {
   return (
@@ -17,10 +18,9 @@ function MyGroupsPage() {
         <p>Meet your new buddies before the event starts.</p>
       </section>
 
-      <GroupSummary
-        eventTitle="Winter Social"
-        members={['Sara', 'Tom', 'Aisha']}
-        showViewLink={false}
+      <ApiStatus
+        status="empty"
+        message="Group information will be available after authentication and matching integration."
       />
 
     </main>

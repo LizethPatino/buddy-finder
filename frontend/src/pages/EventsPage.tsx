@@ -1,22 +1,166 @@
 
 /**
- * Student events dashboard containing upcoming events,
- * search functionality and a buddy group summary.
+ * Student events dashboard using paginated REST API data.
  */
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+
 import EventCard from '../components/EventCard';
-import GroupSummary from '../components/GroupSummary';
-import { mockEvents } from '../data/mockEvents';
+import ApiStatus from '../components/ApiStatus';
+
+import { getEvents, toBuddyEvent } from '../api/eventsApi';
+import { useApiResource } from '../hooks/useApiResource';
+
+import './EventsPage.css';
+
+const EVENTS_PER_PAGE = 20;
+
+interface EventResultsProps {
+  page: number;
+  from: string;
+  searchQuery: string;
+  onPageChange: (page: number) => void;
+}
 
 /**
- * Renders the student events dashboard.
+ * Loads and displays one page of upcoming events.
+ */
+function EventResults({
+  page,
+  from,
+  searchQuery,
+  onPageChange,
+}: EventResultsProps) {
+
+  const loadEvents = useCallback(
+    async (signal: AbortSignal) => {
+      const response = await getEvents(
+        {
+          from,
+          page,
+          perPage: EVENTS_PER_PAGE,
+        },
+        signal
+      );
+
+      return {
+        ...response,
+        items: response.items.map(toBuddyEvent),
+      };
+    },
+    [from, page]
+  );
+
+  const { state, retry } = useApiResource(loadEvents);
+
+  if (state.status === 'loading') {
+    return (
+      <ApiStatus
+        status="loading"
+        message="Loading events..."
+      />
+    );
+  }
+
+  if (state.status === 'error') {
+    return (
+      <ApiStatus
+        status="error"
+        message={state.error.message}
+        onRetry={retry}
+      />
+    );
+  }
+
+  const { items, total, per_page } = state.data;
+
+  const filteredEvents = items.filter((event) =>
+    event.title.toLowerCase().includes(
+      searchQuery.trim().toLowerCase()
+    )
+  );
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(total / per_page)
+  );
+
+  return (
+    <>
+      <p className="event-count" aria-live="polite">
+        Showing {filteredEvents.length} of {items.length}
+        {' '}events on this page.
+        {' '}{total} upcoming events in total.
+      </p>
+
+      {filteredEvents.length === 0 ? (
+        <ApiStatus
+          status="empty"
+          message={
+            total === 0
+              ? 'No upcoming events are available.'
+              : 'No matching events on this page.'
+          }
+        />
+      ) : (
+        <div className="event-list">
+          {filteredEvents.map((event) => (
+            <EventCard
+              key={event.id}
+              eventId={event.id}
+              title={event.title}
+              date={event.date}
+              location={event.location}
+            />
+          ))}
+        </div>
+      )}
+
+      {(totalPages > 1 || page > 1) && (
+        <nav
+          className="events-pagination"
+          aria-label="Event pagination"
+        >
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={page <= 1}
+            onClick={() => onPageChange(page - 1)}
+          >
+            Previous
+          </button>
+
+          <span>
+            Page {page} of {totalPages}
+          </span>
+
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={page >= totalPages}
+            onClick={() => onPageChange(page + 1)}
+          >
+            Next
+          </button>
+        </nav>
+      )}
+    </>
+  );
+}
+
+/**
+ * Renders the events dashboard and manages search
+ * and pagination state.
  */
 function EventsPage() {
-  const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const filteredEvents = mockEvents.filter((event) =>
-    event.title.toLowerCase().includes(searchQuery.toLowerCase())
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  // Keep the upcoming-events cutoff stable while
+  // navigating between result pages.
+  const [from] = useState(
+    () => new Date().toISOString()
   );
 
   return (
@@ -36,8 +180,8 @@ function EventsPage() {
             <input
               type="search"
               className="search-input"
-              aria-label="Search events"
-              placeholder="Search events..."
+              aria-label="Search events on this page"
+              placeholder="Search this page..."
               value={searchQuery}
               onChange={(event) =>
                 setSearchQuery(event.target.value)
@@ -47,39 +191,31 @@ function EventsPage() {
             <button
               type="button"
               className="secondary-button"
-              onClick={() => setSearchQuery("")}
+              onClick={() => setSearchQuery('')}
             >
               Clear
             </button>
           </div>
 
-          <p className="event-count">
-            Showing {filteredEvents.length} of {mockEvents.length} events
-          </p>
-
-          {filteredEvents.length === 0 && (
-            <p>No events found.</p>
-          )}
-
-          <div className="event-list">
-            {filteredEvents.map((event) => (
-              <EventCard
-                key={event.id}
-                eventId={event.id}
-                title={event.title}
-                date={event.date}
-                location={event.location}
-              />
-            ))}
-          </div>
+          <EventResults
+            key={page}
+            page={page}
+            from={from}
+            searchQuery={searchQuery}
+            onPageChange={setPage}
+          />
         </section>
 
-        <div className="dashboard-sidebar">
-          <GroupSummary
-            eventTitle="Winter Social"
-            members={['Sara', 'Tom', 'Aisha']}
-          />
-        </div>
+        <aside className="dashboard-sidebar">
+          <section className="event-card">
+            <h3>Your buddy groups</h3>
+            <p className="event-location">
+              Group information will be available
+              after authentication and matching
+              are connected.
+            </p>
+          </section>
+        </aside>
 
       </div>
     </main>

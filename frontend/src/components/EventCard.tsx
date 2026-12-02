@@ -34,7 +34,7 @@ function EventCard({
           to={`/events/${eventId}`}
           className="primary-button event-link"
         >
-          Find my group
+          View event
         </Link>
       </div>
 
