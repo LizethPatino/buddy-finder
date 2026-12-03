@@ -15,28 +15,34 @@ class UTCDateTime(fields.AwareDateTime):
 class EventInSchema(Schema):
     """Body of POST and PUT. PUT replaces the event, so it needs the same fields as POST."""
 
-    title = fields.String(required=True, validate=validate.Length(min=1, max=200))
-    venue = fields.String(required=True, validate=validate.Length(min=1, max=200))
+    title = fields.String(required=True, validate=validate.Length(min=1, max=200), metadata={"example": "Winter Social"})
+    venue = fields.String(required=True, validate=validate.Length(min=1, max=200), metadata={"example": "The Hive, Mile End"})
     # A timezone is required: "19:00" alone is ambiguous between GMT and BST.
-    starts_at = fields.AwareDateTime(required=True)
-    meeting_point = fields.String(load_default=None, allow_none=True, validate=validate.Length(max=200))
-    native_url = fields.URL(load_default=None, allow_none=True, validate=validate.Length(max=500))
+    starts_at = fields.AwareDateTime(required=True, metadata={"example": "2026-12-10T19:00:00Z"})
+    meeting_point = fields.String(
+        load_default=None, allow_none=True, validate=validate.Length(max=200),
+        metadata={"example": "Outside the library"},
+    )
+    native_url = fields.URL(
+        load_default=None, allow_none=True, validate=validate.Length(max=500),
+        metadata={"example": "https://www.qmsu.org/events/winter-social"},
+    )
 
 
 class EventSchema(Schema):
     """One event as the API returns it."""
 
-    id = fields.Integer()
-    title = fields.String()
-    venue = fields.String()
-    latitude = fields.Float(allow_none=True)
-    longitude = fields.Float(allow_none=True)
-    starts_at = UTCDateTime()
-    meeting_point = fields.String(allow_none=True)
-    native_url = fields.String(allow_none=True)
-    weather = fields.Raw(allow_none=True)
-    weather_updated_at = UTCDateTime(allow_none=True)
-    looking_count = fields.Integer()
+    id = fields.Integer(metadata={"example": 7})
+    title = fields.String(metadata={"example": "Winter Social"})
+    venue = fields.String(metadata={"example": "The Hive, Mile End"})
+    latitude = fields.Float(allow_none=True, metadata={"example": 51.5246})
+    longitude = fields.Float(allow_none=True, metadata={"example": -0.0402})
+    starts_at = UTCDateTime(metadata={"example": "2026-12-10T19:00:00Z"})
+    meeting_point = fields.String(allow_none=True, metadata={"example": "Outside the library"})
+    native_url = fields.String(allow_none=True, metadata={"example": "https://www.qmsu.org/events/winter-social"})
+    weather = fields.Raw(allow_none=True, metadata={"example": {"temperature_c": 6, "summary": "Light rain"}})
+    weather_updated_at = UTCDateTime(allow_none=True, metadata={"example": "2026-12-10T12:00:00Z"})
+    looking_count = fields.Integer(metadata={"description": "Students still looking for a group", "example": 5})
 
 
 class EventQuerySchema(Schema):

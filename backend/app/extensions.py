@@ -10,6 +10,7 @@ class BuddyApi(Api):
     """flask-smorest's Api, documenting our {"error", "message"} format instead of its own."""
 
     ERROR_SCHEMA = ErrorSchema
+    DEFAULT_ERROR_RESPONSE_NAME = None  # list only the errors each endpoint really returns
 
 
 db = SQLAlchemy()
