@@ -37,3 +37,17 @@ class Config:
     OPENAPI_JSON_PATH = "openapi.json"
     OPENAPI_SWAGGER_UI_PATH = "/docs"
     OPENAPI_SWAGGER_UI_URL = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
+    API_SPEC_OPTIONS = {
+        "info": {
+            "description": (
+                "Buddy Finder puts students going to the same Students' Union event "
+                "into small groups with shared interests.\n\n"
+                "**Login:** endpoints with a lock need a token. "
+                "Log in, then click **Authorize** and paste the token.\n\n"
+                '**Errors** always look like `{"error": "not_found", "message": "Event not found."}`.'
+            )
+        },
+        "components": {
+            "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}}
+        },
+    }

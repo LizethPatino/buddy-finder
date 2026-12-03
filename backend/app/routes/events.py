@@ -2,14 +2,15 @@
 from flask import url_for
 from flask.views import MethodView
 from flask_jwt_extended import get_jwt_identity
-from flask_smorest import Blueprint, abort
+from flask_smorest import abort
 
 from app.auth import role_required
 from app.extensions import db
 from app.models import Event
+from app.routes.blueprint import ApiBlueprint
 from app.schemas.event import EventInSchema, EventPageSchema, EventQuerySchema, EventSchema
 
-blp = Blueprint("events", __name__, url_prefix="/api/events", description="Students' Union events")
+blp = ApiBlueprint("events", __name__, url_prefix="/api/events", description="Students' Union events")
 
 
 def _get_event(event_id):
@@ -37,6 +38,7 @@ class Events(MethodView):
         return {"items": page.items, "page": page.page, "per_page": page.per_page, "total": page.total}
 
     @role_required("staff")  # outermost, so a missing login is a 401 before any validation
+    @blp.login_required_docs()
     @blp.arguments(EventInSchema)
     @blp.response(201, EventSchema)
     def post(self, data):
@@ -51,12 +53,15 @@ class Events(MethodView):
 class EventById(MethodView):
     """One event."""
 
+    @blp.not_found_docs()
     @blp.response(200, EventSchema)
     def get(self, event_id):
         """Get one event, with its cached weather and how many students are still looking."""
         return _get_event(event_id)
 
     @role_required("staff")
+    @blp.login_required_docs()
+    @blp.not_found_docs()
     @blp.arguments(EventInSchema)
     @blp.response(200, EventSchema)
     def put(self, data, event_id):
@@ -68,6 +73,8 @@ class EventById(MethodView):
         return event
 
     @role_required("staff")
+    @blp.login_required_docs()
+    @blp.not_found_docs()
     @blp.response(204)
     def delete(self, event_id):
         """Delete an event. Its tickets, groups and opt-ins go with it (staff only)."""
