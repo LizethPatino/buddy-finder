@@ -19,3 +19,8 @@ frontend:
     requests:
       cpu: 100m
       memory: 128Mi
+
+ingress:
+  domain: buddy-finder.duckdns.org
+  # global ip name from terraform ip.tf
+  staticIpName: buddy-finder-ip
