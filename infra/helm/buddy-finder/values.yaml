@@ -1,0 +1,21 @@
+# artifact registry from terraform output registry_url
+registry: europe-west2-docker.pkg.dev/buddy-finder-qmul-2026/buddy-finder
+
+backend:
+  image: backend
+  tag: latest
+  replicas: 2
+  # autopilot bills on requests, so keep them small
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+frontend:
+  image: frontend
+  tag: latest
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
