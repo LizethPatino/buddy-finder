@@ -1,1 +1,39 @@
-"""Settings read from environment variables."""
+"""App settings, read from environment variables.
+
+Locally they come from the .env file. In Kubernetes they come from a Secret.
+No passwords or keys are written here.
+"""
+import os
+from datetime import timedelta
+
+from dotenv import load_dotenv
+
+load_dotenv()  # reads .env when running locally
+
+
+class Config:
+    """Default settings. Tests can override any of them."""
+
+    # Database (the API connects as bf_app)
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+    # Reconnect if Neon closed the connection while sleeping
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 300}
+    # Optional read-only connection for the admin stats
+    SQLALCHEMY_BINDS = (
+        {"analytics": os.environ["ANALYTICS_DATABASE_URL"]}
+        if os.environ.get("ANALYTICS_DATABASE_URL")
+        else {}
+    )
+
+    # Login tokens last 1 hour
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
+
+    # API docs at /api/docs
+    API_TITLE = "Buddy Finder API"
+    API_VERSION = "v1"
+    OPENAPI_VERSION = "3.0.3"
+    OPENAPI_URL_PREFIX = "/api"
+    OPENAPI_JSON_PATH = "openapi.json"
+    OPENAPI_SWAGGER_UI_PATH = "/docs"
+    OPENAPI_SWAGGER_UI_URL = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
