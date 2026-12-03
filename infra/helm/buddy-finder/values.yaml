@@ -4,7 +4,7 @@ registry: europe-west2-docker.pkg.dev/buddy-finder-qmul-2026/buddy-finder
 backend:
   image: backend
   tag: latest
-  replicas: 2
+  replicas: 1
   # autopilot bills on requests, so keep them small
   resources:
     requests:
