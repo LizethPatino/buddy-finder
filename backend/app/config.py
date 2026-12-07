@@ -29,6 +29,9 @@ class Config:
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
 
+    # Login attempts are counted in each pod's memory (known limitation, see docs)
+    RATELIMIT_STORAGE_URI = "memory://"
+
     # API docs at /api/docs
     API_TITLE = "Buddy Finder API"
     API_VERSION = "v1"

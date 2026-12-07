@@ -16,15 +16,16 @@ class ApiBlueprint(Blueprint):
 
     ARGUMENTS_PARSER = Parser()
 
-    def login_required_docs(self):
-        """Show the lock in Swagger and document the 401 and 403 answers.
+    def login_required_docs(self, role_check=True):
+        """Show the lock in Swagger and document 401 (and 403 if a role is checked).
 
-        Put it under @role_required, which does the real check.
+        Put it under @role_required or @jwt_required, which do the real check.
         """
         def decorator(view):
             view = self.doc(security=[{"bearerAuth": []}])(view)
             view = self.alt_response(401, schema=ErrorSchema, description="Not logged in")(view)
-            view = self.alt_response(403, schema=ErrorSchema, description="Logged in, but not allowed")(view)
+            if role_check:
+                view = self.alt_response(403, schema=ErrorSchema, description="Logged in, but not allowed")(view)
             return view
         return decorator
 

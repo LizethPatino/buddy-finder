@@ -2,7 +2,7 @@
 from flask import Flask
 
 from app.config import Config
-from app.extensions import api, db, migrate
+from app.extensions import api, db, migrate, limiter
 
 
 def create_app(config=None):
@@ -19,6 +19,7 @@ def create_app(config=None):
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
+    limiter.init_app(app)
     api.init_app(app)
     register_blueprints(api)
     register_error_handlers(app)  # last, so our error format wins

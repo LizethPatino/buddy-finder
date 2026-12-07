@@ -1,4 +1,6 @@
 """Shared Flask extensions, created once and bound to the app in create_app()."""
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flask_migrate import Migrate
 from flask_smorest import Api
 from flask_sqlalchemy import SQLAlchemy
@@ -16,3 +18,4 @@ class BuddyApi(Api):
 db = SQLAlchemy()
 migrate = Migrate()
 api = BuddyApi()  # REST endpoints plus the Swagger docs at /api/docs
+limiter = Limiter(get_remote_address)  # each limit picks its own key (login uses the email)
