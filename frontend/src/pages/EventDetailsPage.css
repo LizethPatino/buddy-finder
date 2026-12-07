@@ -312,3 +312,77 @@
     gap: 32px;
   }
 }
+
+
+/* Additional information provided by the events API. */
+
+.event-information-panel {
+  margin-top: 24px;
+  margin-bottom: 24px;
+}
+
+.event-information-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.event-information-item {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.event-information-item h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.event-information-item p {
+  margin: 6px 0;
+}
+
+.event-temperature {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.event-weather-updated {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.event-external-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.event-external-actions a {
+  text-align: center;
+  text-decoration: none;
+}
+
+.event-external-actions p {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+@media (min-width: 768px) {
+  .event-information-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .event-external-actions a {
+    flex: 1 1 100%;
+  }
+}
+

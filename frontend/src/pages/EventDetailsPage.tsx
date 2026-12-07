@@ -9,18 +9,21 @@ import { Link, useParams } from 'react-router';
 
 import InterestSelector from '../components/InterestSelector';
 import ApiStatus from '../components/ApiStatus';
+import EventInformation from '../components/EventInformation';
 
 import { getEventById, toBuddyEvent } from '../api/eventsApi';
 import { useApiResource } from '../hooks/useApiResource';
 import { mockInterests } from '../data/mockInterests';
 
 import type { BuddyEvent } from '../types/event';
+import type { EventResponse } from '../types/eventApi';
 import type { OptInRequest } from '../types/interest';
 
 import './EventDetailsPage.css';
 
 interface EventDetailsContentProps {
   event: BuddyEvent;
+  details: EventResponse;
   hasTicket: boolean;
 }
 
@@ -30,6 +33,7 @@ interface EventDetailsContentProps {
  */
 function EventDetailsContent({
   event,
+  details,
   hasTicket,
 }: EventDetailsContentProps) {
 
@@ -154,6 +158,8 @@ function EventDetailsContent({
         </div>
 
       </section>
+
+      <EventInformation event={details} />
 
       {/* Matching panel */}
       <section
@@ -333,8 +339,8 @@ function EventDetailsContent({
         </div>
 
         <p className="matching-demo-notice">
-          UI preview only. Ticket and matching data
-          are simulated.
+          Ticket verification and buddy matching
+          are not available yet.
         </p>
 
       </section>
@@ -364,7 +370,10 @@ function EventDetailsLoader({
         signal
       );
 
-      return toBuddyEvent(response);
+      return {
+        event: toBuddyEvent(response),
+        details: response,
+      };
     },
     [eventId]
   );
@@ -416,8 +425,9 @@ function EventDetailsLoader({
 
   return (
     <EventDetailsContent
-      key={state.data.id}
-      event={state.data}
+      key={state.data.event.id}
+      event={state.data.event}
+      details={state.data.details}
       hasTicket={false}
     />
   );
