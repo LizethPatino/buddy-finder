@@ -1,222 +1,58 @@
-
-/**
- * Unit tests for the authentication API service.
- *
- * Mock payloads verify HTTP transport behaviour,
- * not the final backend authentication schemas.
- */
-
+/** Authentication transport and schema regression tests. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-
-import {
-  login,
-  register,
-  getCurrentUser,
-} from '../src/api/authApi.ts';
-
-/**
- * Verifies the login HTTP method, URL and request body.
- */
-test('login sends a POST request with JSON', async (t) => {
-
-  const payload = {
-    email: 'student@example.com',
-    password: 'fixture-password',
-  };
-
-  const expected = {
-    token: 'test-token',
-    user: { id: 1 },
-  };
-
-  const fetchMock = t.mock.method(
-    globalThis,
-    'fetch',
-    async () => new Response(
-      JSON.stringify(expected),
-      { status: 200 }
-    )
-  );
-
-  const result = await login(payload);
-
-  assert.deepEqual(result, expected);
-
-  const [url, options] =
-    fetchMock.mock.calls[0].arguments;
-
-  assert.equal(url, '/api/auth/login');
-  assert.equal(options.method, 'POST');
-
-  assert.deepEqual(
-    JSON.parse(options.body),
-    payload
-  );
-
-  assert.equal(
-    options.headers.has('Authorization'),
-    false
-  );
+import { login, register, getCurrentUser } from '../src/api/authApi.ts';
+import { tokenExpiry } from '../src/auth/session.ts';
+const user = { id: 12, name: 'Test Student', email: 'student@example.com', role: 'student' };
+const credentials = { email: user.email, password: 'fixture-password' };
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
+test('login uses access_token and full user schema', async t => {
+  const response = { access_token: 'test-token', user };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => json(response));
+  assert.deepEqual(await login(credentials), response);
+  const [url, options] = fetchMock.mock.calls[0].arguments;
+  assert.equal(url, '/api/auth/login'); assert.equal(options.method, 'POST');
+  assert.deepEqual(JSON.parse(options.body), credentials); assert.equal(options.headers.has('Authorization'), false);
 });
-
-/**
- * Verifies the registration endpoint.
- */
-test('register sends a POST request', async (t) => {
-
-  const payload = {
-    name: 'Test Student',
-    email: 'student@example.com',
-    password: 'fixture-password',
-  };
-
-  const expected = { id: 1 };
-
-  const fetchMock = t.mock.method(
-    globalThis,
-    'fetch',
-    async () => new Response(
-      JSON.stringify(expected),
-      { status: 201 }
-    )
-  );
-
-  const result = await register(payload);
-
-  assert.deepEqual(result, expected);
-
-  const [url, options] =
-    fetchMock.mock.calls[0].arguments;
-
-  assert.equal(url, '/api/auth/register');
-  assert.equal(options.method, 'POST');
-
-  assert.deepEqual(
-    JSON.parse(options.body),
-    payload
-  );
+test('register sends only allowed fields', async t => {
+  const payload = { ...credentials, name: user.name };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => json(user, 201));
+  assert.deepEqual(await register({ ...payload, role: 'staff' }), user);
+  const [url, options] = fetchMock.mock.calls[0].arguments;
+  assert.equal(url, '/api/auth/register'); assert.equal(options.method, 'POST'); assert.deepEqual(JSON.parse(options.body), payload);
 });
-
-/**
- * Verifies authorization when loading the current user.
- */
-test('getCurrentUser includes Bearer JWT', async (t) => {
-
-  const expected = {
-    id: 1,
-    role: 'student',
-  };
-
-  const fetchMock = t.mock.method(
-    globalThis,
-    'fetch',
-    async () => new Response(
-      JSON.stringify(expected),
-      { status: 200 }
-    )
-  );
-
-  const result = await getCurrentUser('test-token');
-
-  assert.deepEqual(result, expected);
-
-  const [url, options] =
-    fetchMock.mock.calls[0].arguments;
-
-  assert.equal(url, '/api/me');
-  assert.equal(options.method, 'GET');
-
-  assert.equal(
-    options.headers.get('Authorization'),
-    'Bearer test-token'
-  );
+test('getCurrentUser sends Bearer token', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => json(user));
+  assert.deepEqual(await getCurrentUser('test-token'), user);
+  const [url, options] = fetchMock.mock.calls[0].arguments;
+  assert.equal(url, '/api/me'); assert.equal(options.method, 'GET'); assert.equal(options.headers.get('Authorization'), 'Bearer test-token');
 });
-
-/**
- * Verifies invalid login credentials are reported.
- */
-test('login propagates HTTP 401', async (t) => {
-
-  t.mock.method(
-    globalThis,
-    'fetch',
-    async () => new Response(
-      JSON.stringify({
-        error: 'invalid_credentials',
-        message: 'Incorrect credentials.',
-      }),
-      { status: 401 }
-    )
-  );
-
-  await assert.rejects(
-    () => login({
-      email: 'student@example.com',
-      password: 'incorrect-fixture',
-    }),
-    {
-      name: 'ApiError',
-      status: 401,
-      code: 'invalid_credentials',
-    }
-  );
+test('login preserves wrong_credentials', async t => {
+  t.mock.method(globalThis, 'fetch', async () => json({ error: 'wrong_credentials', message: 'Wrong email or password.' }, 401));
+  await assert.rejects(() => login(credentials), { status: 401, code: 'wrong_credentials' });
 });
-
-/**
- * Verifies duplicate registration errors.
- */
-test('register propagates HTTP 409', async (t) => {
-
-  t.mock.method(
-    globalThis,
-    'fetch',
-    async () => new Response(
-      JSON.stringify({
-        error: 'email_taken',
-        message: 'Email already registered.',
-      }),
-      { status: 409 }
-    )
-  );
-
-  await assert.rejects(
-    () => register({
-      name: 'Test Student',
-      email: 'student@example.com',
-      password: 'fixture-password',
-    }),
-    {
-      name: 'ApiError',
-      status: 409,
-      code: 'email_taken',
-    }
-  );
+test('register preserves email_taken', async t => {
+  t.mock.method(globalThis, 'fetch', async () => json({ error: 'email_taken', message: 'Email already registered.' }, 409));
+  await assert.rejects(() => register({ ...credentials, name: user.name }), { status: 409, code: 'email_taken' });
 });
-
-/**
- * Verifies expired or invalid session errors.
- */
-test('getCurrentUser propagates HTTP 401', async (t) => {
-
-  t.mock.method(
-    globalThis,
-    'fetch',
-    async () => new Response(
-      JSON.stringify({
-        error: 'unauthorized',
-        message: 'Your login has expired.',
-      }),
-      { status: 401 }
-    )
-  );
-
-  await assert.rejects(
-    () => getCurrentUser('expired-test-token'),
-    {
-      name: 'ApiError',
-      status: 401,
-      code: 'unauthorized',
-    }
-  );
+test('getCurrentUser preserves 401', async t => {
+  t.mock.method(globalThis, 'fetch', async () => json({ error: 'unauthorized', message: 'Log in again.' }, 401));
+  await assert.rejects(() => getCurrentUser('expired-token'), { status: 401 });
+});
+test('login preserves rate limit', async t => {
+  t.mock.method(globalThis, 'fetch', async () => json({ error: 'rate_limit', message: 'Wait a minute.' }, 429));
+  await assert.rejects(() => login(credentials), { status: 429 });
+});
+test('login rejects missing access_token', async t => {
+  t.mock.method(globalThis, 'fetch', async () => json({ token: 'old-field', user }));
+  await assert.rejects(() => login(credentials), { code: 'invalid_response' });
+});
+test('getCurrentUser rejects unknown role', async t => {
+  t.mock.method(globalThis, 'fetch', async () => json({ ...user, role: 'admin' }));
+  await assert.rejects(() => getCurrentUser('token'), { code: 'invalid_response' });
+});
+test('tokenExpiry reads expiry and rejects malformed payload', () => {
+  const payload = Buffer.from(JSON.stringify({ exp: 1800000000 })).toString('base64url');
+  assert.equal(tokenExpiry(`header.${payload}.signature`), 1800000000000);
+  assert.equal(tokenExpiry('not-a-jwt'), null);
 });

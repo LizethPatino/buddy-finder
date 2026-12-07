@@ -1,9 +1,9 @@
-
 /**
  * Navigation bar for the Buddy Finder application.
  */
 
 import { NavLink } from 'react-router';
+import { useAuth } from '../auth/AuthContext';
 import './Navbar.css';
 
 /**
@@ -11,6 +11,8 @@ import './Navbar.css';
  * Highlights the navigation item corresponding to the active route.
  */
 function Navbar() {
+  const { state } = useAuth();
+  const staff = state.status === 'authenticated' && state.session.user.role === 'staff';
   return (
     <header className="app-header">
       <div className="header-content">
@@ -31,7 +33,7 @@ function Navbar() {
 
           {/* Events */}
           <NavLink
-            to="/events"
+            to={staff ? "/staff/events" : "/events"}
             className={({ isActive }) =>
               isActive ? 'nav-item nav-item-active' : 'nav-item'
             }
@@ -48,11 +50,11 @@ function Navbar() {
               <rect x="3" y="5" width="18" height="16" rx="2" />
               <path d="M16 3v4M8 3v4M3 10h18" />
             </svg>
-            <span>Events</span>
+            <span>{staff ? 'Manage events' : 'Events'}</span>
           </NavLink>
 
           {/* My Groups */}
-          <NavLink
+          {!staff && <NavLink
             to="/groups"
             className={({ isActive }) =>
               isActive ? 'nav-item nav-item-active' : 'nav-item'
@@ -72,7 +74,7 @@ function Navbar() {
               <path d="M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1" />
             </svg>
             <span>My Groups</span>
-          </NavLink>
+          </NavLink>}
 
           {/* Profile */}
           <NavLink

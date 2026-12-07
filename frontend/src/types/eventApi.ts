@@ -1,4 +1,3 @@
-
 /**
  * Request and response models for the Flask events API.
  * Based on the backend EventSchema and EventPageSchema.
@@ -39,4 +38,13 @@ export interface EventQuery {
   to?: string;
   page?: number;
   perPage?: number;
+}
+
+/** Full event creation or replacement payload. Omitted optional fields are cleared. */
+export interface EventRequest {
+  title: string;
+  venue: string;
+  starts_at: string;
+  meeting_point?: string | null;
+  native_url?: string | null;
 }

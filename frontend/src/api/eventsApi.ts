@@ -1,4 +1,3 @@
-
 /**
  * REST API service for retrieving Buddy Finder events.
  */
@@ -7,6 +6,7 @@ import { apiRequest } from './apiClient.ts';
 
 import type {
   EventQuery,
+  EventRequest,
   EventResponse,
   EventsPageResponse,
 } from '../types/eventApi';
@@ -90,4 +90,17 @@ export function toBuddyEvent(
     date,
     location: event.venue,
   };
+}
+
+/** Create an event with staff authorization. */
+export function createEvent(payload: EventRequest, token: string, signal?: AbortSignal): Promise<EventResponse> {
+  return apiRequest<EventResponse>('/events', { method: 'POST', body: payload, token, signal });
+}
+/** Replace the complete editable event record. */
+export function updateEvent(id: number, payload: EventRequest, token: string, signal?: AbortSignal): Promise<EventResponse> {
+  return apiRequest<EventResponse>(`/events/${id}`, { method: 'PUT', body: payload, token, signal });
+}
+/** Delete an event; the backend cascades related records. */
+export function deleteEvent(id: number, token: string, signal?: AbortSignal): Promise<void> {
+  return apiRequest<void>(`/events/${id}`, { method: 'DELETE', token, signal });
 }

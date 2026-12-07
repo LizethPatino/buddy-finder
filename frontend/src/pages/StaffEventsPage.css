@@ -1,0 +1,11 @@
+/** Responsive administrative form and event list. */
+.staff-editor { margin: 20px 0; }
+.staff-form { display: grid; gap: 14px; margin-top: 16px; }
+.staff-form label { display: grid; gap: 6px; font-weight: 600; }
+.staff-form input { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--color-border); border-radius: 8px; font: inherit; background: var(--color-surface); color: var(--color-text); }
+.staff-event { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.staff-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.staff-delete { padding: 10px 14px; border-radius: 8px; border: 1px solid #b42318; color: #b42318; background: var(--color-surface); cursor: pointer; }
+.staff-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.staff-error { color: #b42318; overflow-wrap: anywhere; }
+@media (min-width: 768px) { .staff-form { grid-template-columns: 1fr 1fr; } .staff-form .staff-actions { grid-column: 1 / -1; } }
