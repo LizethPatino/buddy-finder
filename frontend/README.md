@@ -65,6 +65,46 @@ Open http://localhost:5173 in your browser.
 - Interest selection and buddy group management.
 - Flask REST API integration.
 
+## API integration
+
+The frontend communicates with the Buddy Finder Flask REST API through a reusable TypeScript HTTP client.
+
+- `src/api/apiClient.ts` centralises HTTP requests, JSON serialisation, Bearer authentication headers and error handling.
+- `src/api/healthApi.ts` provides the initial health-check service.
+- The planned API contract is documented in [`docs/api.md`](../docs/api.md).
+
+### Local backend configuration
+
+The Vite development server forwards requests beginning with `/api` to the Flask backend.
+
+The default backend address is `http://127.0.0.1:5000`.
+
+To customise this address, copy `.env.example` to `.env` and update `API_PROXY_TARGET`.
+
+The production frontend uses relative `/api` URLs, which are routed to Flask by the HTTPS load balancer.
+
+Never commit real `.env` files, database credentials or backend API secrets.
+
+## Automated testing
+
+The frontend API client uses Node.js built-in unit testing with mocked Fetch responses.
+
+```bash
+npm test
+npm run build
+npm run lint
+```
+
+The unit tests cover successful JSON requests, authorization headers, structured API errors, HTTP 204 responses, invalid responses, network failures and request cancellation.
+
+These tests do not require a running Flask backend or PostgreSQL database.
+
+## Current API integration status
+
+The shared API client and local development proxy are implemented. Individual application screens will be connected to live backend endpoints as they become available.
+
+Mock data and demonstration workflows are temporary and will be replaced during subsequent integration work.
+
 ## Development Notes
 
 The frontend currently uses mock event data. Authentication, navigation and group matching are not yet connected to the backend.

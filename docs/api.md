@@ -39,6 +39,31 @@ All endpoints live under `/api` and take and return JSON. When the app is runnin
 
 Each event also returns `looking_count` (students still looking for a group) and `native_url` (where to get a ticket).
 
+### Events (built)
+
+An event looks like this. `latitude`, `longitude` and `weather` stay `null` until the maps and weather integrations fill them:
+
+```json
+{
+  "id": 1,
+  "title": "Winter Social",
+  "venue": "Students' Union",
+  "starts_at": "2026-12-04T19:00:00+00:00",
+  "meeting_point": "Hub entrance, 20 min before",
+  "native_url": "https://www.qmsu.org/ents/event/123",
+  "latitude": null,
+  "longitude": null,
+  "weather": null,
+  "weather_updated_at": null,
+  "looking_count": 0
+}
+```
+
+- **Times** are ISO 8601. `starts_at` must include a timezone (`Z` or `+00:00`) because 19:00 alone is ambiguous between GMT and BST. Responses are always in UTC.
+- **`POST` and `PUT`** take `title`, `venue` and `starts_at` (all required), plus `meeting_point` and `native_url` (optional). `PUT` replaces the whole event, so leaving out an optional field clears it. Unknown fields are a 400. `POST` returns a `Location` header pointing to the new event.
+- **`GET /api/events`** returns `{ "items": [...], "page": 1, "per_page": 20, "total": 42 }`, soonest first. `from` and `to` are ISO dates or times, read as UTC if they have no timezone; use `Z` in URLs, because a `+` turns into a space. `per_page` is 1 to 100 (default 20). An empty page past the end is a 200 with no items.
+- **Staff only** means the token's `role` claim is `staff`. Whoever builds login must issue tokens with `create_access_token(identity=str(user.id), additional_claims={"role": user.role})`.
+
 ## Error format
 
 Every error, from every endpoint, has the same shape:

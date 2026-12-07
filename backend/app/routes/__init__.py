@@ -1,1 +1,11 @@
-"""API endpoints: receive the request and return the response. One file per group of endpoints."""
+"""API endpoints. One file per group of endpoints."""
+from app.routes.auth import blp as auth_blp
+from app.routes.events import blp as events_blp
+from app.routes.health import blp as health_blp
+
+
+def register_blueprints(api):
+    """Add every group of endpoints to the API. New groups go here."""
+    api.register_blueprint(health_blp)
+    api.register_blueprint(auth_blp)
+    api.register_blueprint(events_blp)
