@@ -4,9 +4,16 @@
  * Defines application routes and shared page layouts.
  */
 
-import { Routes, Route, Navigate, Outlet } from 'react-router';
+import {
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+} from 'react-router';
 
 import Navbar from './components/Navbar';
+
+import AuthPage from './pages/AuthPage';
 import EventsPage from './pages/EventsPage';
 import EventDetailsPage from './pages/EventDetailsPage';
 import MyGroupsPage from './pages/MyGroupsPage';
@@ -16,7 +23,6 @@ import './App.css';
 
 /**
  * Shared layout for student-facing pages.
- * Keeps the navigation bar visible across screens.
  */
 function StudentLayout() {
   return (
@@ -28,18 +34,31 @@ function StudentLayout() {
 }
 
 /**
- * Defines the navigation destinations of the application.
+ * Defines public authentication routes and student routes.
  */
 function App() {
   return (
     <Routes>
 
-      <Route element={<StudentLayout />}>
+      {/* Default entry point */}
+      <Route
+        path="/"
+        element={<Navigate to="/login" replace />}
+      />
 
-        <Route
-          index
-          element={<Navigate to="/events" replace />}
-        />
+      {/* Public authentication screens */}
+      <Route
+        path="/login"
+        element={<AuthPage key="login" mode="login" />}
+      />
+
+      <Route
+        path="/register"
+        element={<AuthPage key="register" mode="register" />}
+      />
+
+      {/* Student application screens */}
+      <Route element={<StudentLayout />}>
 
         <Route
           path="events"
@@ -61,12 +80,13 @@ function App() {
           element={<ProfilePage />}
         />
 
-        <Route
-          path="*"
-          element={<Navigate to="/events" replace />}
-        />
-
       </Route>
+
+      {/* Fallback for unknown routes */}
+      <Route
+        path="*"
+        element={<Navigate to="/login" replace />}
+      />
 
     </Routes>
   );
