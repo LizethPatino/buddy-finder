@@ -111,4 +111,79 @@ The frontend currently uses mock event data. Authentication, navigation and grou
 
 The production build is generated in `dist/`. Generated files, installed dependencies and environment secrets must not be committed to the repository.
 
+
+## Implemented functionality
+
+### Student workflow
+- Account registration and login through the REST API.
+- JWT-based session management and session restoration.
+- Protected student routes and logout.
+- Paginated upcoming events and individual event details.
+- Meeting points, cached weather and event venue information.
+- External OpenStreetMap and event ticket links.
+- Current account information on the profile page.
+- Interest selection interface prepared for matching integration.
+
+### Staff workflow
+- Role-based staff access.
+- Paginated event management dashboard.
+- Create, update and delete events through the REST API.
+- Event form validation and deletion confirmation.
+- Staff profile and logout.
+
+### Authentication
+Authentication uses the backend-issued JWT access token.
+The token is stored in sessionStorage and validated through
+the current-user endpoint when restoring a session.
+
+Passwords are not persisted by the frontend.
+Backend authorization remains responsible for enforcing roles
+and protecting administrative operations.
+
+## Frontend validation
+
+Run the following commands from the frontend directory:
+
+    npm ci
+    npm test
+    npm run build
+    npm run lint
+
+The frontend currently has 31 automated tests covering the
+shared HTTP client, event retrieval, authentication, session
+expiry and staff event CRUD requests.
+
+Student and staff browser workflows have also been tested
+against a temporary local HTTP fixture implementing the
+confirmed backend API contracts.
+
+## Pending integrations
+
+The following features depend on remaining backend services
+or deployment configuration:
+
+- Ticket ownership verification.
+- Available interests retrieval.
+- Matching opt-in, editing and withdrawal.
+- Buddy group retrieval and membership.
+- Staff statistics.
+- Population of external weather and location data.
+- Production end-to-end integration testing.
+
+Unavailable functionality is explicitly identified in the UI.
+The frontend does not fabricate ticket ownership, group
+assignments or administrative statistics.
+
+Production API requests use relative /api URLs and require
+same-origin routing to the Flask backend.
+
+## Known development dependency issue
+
+The latest npm audit reports one low-severity minimatch
+vulnerability (GHSA-3924-r96c-gp9w) in the development
+dependency tree. The production dependency audit reports
+zero vulnerabilities.
+
+
+
 Refer to the root README, CONTRIBUTING.md and docs/api.md for project-wide architecture, contribution guidelines and API contracts.

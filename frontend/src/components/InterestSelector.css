@@ -1,0 +1,94 @@
+
+/**
+ * Responsive styles for interest selection chips.
+ */
+
+.interest-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.interest-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.interest-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+
+  background-color: var(--color-surface);
+  color: var(--color-text);
+
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  cursor: pointer;
+
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.interest-chip:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.interest-chip-selected {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+  font-weight: 600;
+}
+
+.interest-check {
+  color: var(--color-primary);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.interest-chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.interest-chip:disabled {
+  cursor: default;
+}
+
+.interest-count {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+/* Tablet and desktop */
+
+@media (min-width: 768px) {
+  .interest-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .interest-chip {
+    min-height: 52px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interest-chip {
+    transition: none;
+  }
+}

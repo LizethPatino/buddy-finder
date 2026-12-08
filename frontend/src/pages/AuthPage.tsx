@@ -1,12 +1,13 @@
-
 /**
  * Authentication interface for the Buddy Finder application.
  * Supports sign-in and account registration.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { login, register } from '../api/authApi';
+import { useAuth } from '../auth/AuthContext';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import './AuthPage.css';
 
@@ -57,7 +58,7 @@ function AuthHero() {
 
 /**
  * Renders the authentication form according to the selected mode.
- * Submission currently demonstrates navigation only.
+ * Submission uses the authentication API.
  */
 function AuthPage({ mode }: AuthPageProps) {
 
@@ -71,32 +72,43 @@ function AuthPage({ mode }: AuthPageProps) {
   const [error, setError] = useState('');
 
   const navigate = useNavigate();
+  const { signIn } = useAuth();
+  const location = useLocation();
+  const [pending, setPending] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
 
   /**
-   * Validates the form and demonstrates navigation.
-   * Real authentication will be handled by the backend API.
+   * Validates and submits the authentication form.
+   * Credentials are sent only to the backend API.
    */
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (request.current) return;
     setError('');
-
-    if (isRegister && !fullName.trim()) {
-      setError('Please enter your full name.');
-      return;
+    const name = fullName.trim();
+    if (isRegister && (!name || name.length > 100)) { setError('Enter a name of 1–100 characters.'); return; }
+    if (isRegister && password !== confirmPassword) { setError('Passwords do not match.'); return; }
+    if (isRegister && (password.length < 8 || new TextEncoder().encode(password).length > 72)) {
+      setError('Use at least 8 characters and at most 72 UTF-8 bytes.'); return;
     }
-
-    if (isRegister && password !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-
-    // Temporary UI demonstration only.
-    // No account is created and no credentials are persisted.
-
-    if (isRegister) {
-      navigate('/login', { replace: true });
-    } else {
-      navigate('/events', { replace: true });
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
+    try {
+      const credentials = { email: email.trim(), password };
+      if (isRegister) {
+        await register({ name, ...credentials }, controller.signal);
+        if (!controller.signal.aborted) navigate('/login', { replace: true, state: { registered: true } });
+      } else {
+        const response = await login(credentials, controller.signal);
+        if (!controller.signal.aborted) signIn(response);
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Authentication failed.');
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setPending(false);
     }
   }
 
@@ -122,10 +134,9 @@ function AuthPage({ mode }: AuthPageProps) {
               : 'Welcome back to Buddy Finder.'}
           </p>
 
-          <p className="auth-demo-notice">
-            UI preview only. Please use dummy credentials.
-            No real authentication is performed.
-          </p>
+          {!isRegister && location.state?.registered === true && (
+            <p role="status">Account created. You can now sign in.</p>
+          )}
 
           <form
             className="auth-form"
@@ -240,8 +251,9 @@ function AuthPage({ mode }: AuthPageProps) {
             <button
               className="auth-submit-button"
               type="submit"
+              disabled={pending}
             >
-              {isRegister ? 'Create account' : 'Sign in'}
+              {pending ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
             </button>
 
           </form>
