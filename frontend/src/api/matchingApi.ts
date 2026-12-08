@@ -33,3 +33,18 @@ export function getMyGroups(
 ): Promise<Group[]> {
   return apiRequest<Group[]>('/me/groups', { token, signal });
 }
+
+/**
+ * Leaves Buddy Finder for an event. 404 if the student had not joined.
+ */
+export function leaveGroup(
+  eventId: number,
+  token: string,
+  signal?: AbortSignal
+): Promise<void> {
+  return apiRequest<void>(`/events/${eventId}/optin`, {
+    method: 'DELETE',
+    token,
+    signal,
+  });
+}

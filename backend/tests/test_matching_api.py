@@ -150,3 +150,49 @@ def test_my_groups_shows_members_without_emails(client, app, event_with_students
 def test_my_groups_needs_login(client):
     """No token, no groups."""
     assert client.get("/api/me/groups").status_code == 401
+
+
+
+def leave(client, app, event_id, user_id):
+    """Leave Buddy Finder for an event and return the response."""
+    return client.delete(f"/api/events/{event_id}/optin", headers=token_for(app, user_id))
+
+
+def test_leaving_makes_a_ready_group_wait_again(client, app, event_with_students):
+    """3 members and one leaves: the group is no longer ready."""
+    event_id, (a, b, c) = event_with_students(3)
+    for student in (a, b, c):
+        join(client, app, event_id, student, ["music"])
+
+    response = leave(client, app, event_id, c)
+
+    assert response.status_code == 204
+    group = client.get("/api/me/groups", headers=token_for(app, a)).get_json()[0]
+    assert group["ready"] is False
+    assert len(group["members"]) == 2
+
+
+def test_the_last_one_to_leave_removes_the_group(client, app, event_with_students, connect):
+    """No empty groups are left behind."""
+    event_id, (sara,) = event_with_students(1)
+    group_id = join(client, app, event_id, sara, ["music"]).get_json()["id"]
+
+    leave(client, app, event_id, sara)
+
+    assert connect().execute("SELECT count(*) FROM buddy_groups WHERE id = %s", (group_id,)).fetchone()[0] == 0
+
+
+def test_after_leaving_a_student_can_join_again(client, app, event_with_students):
+    """Leaving is not forever."""
+    event_id, (sara,) = event_with_students(1)
+    join(client, app, event_id, sara, ["music"])
+    leave(client, app, event_id, sara)
+
+    assert join(client, app, event_id, sara, ["food"]).status_code == 201
+
+
+def test_leaving_without_joining_is_404(client, app, event_with_students):
+    """You can't leave what you never joined."""
+    event_id, (sara,) = event_with_students(1)
+
+    assert leave(client, app, event_id, sara).status_code == 404

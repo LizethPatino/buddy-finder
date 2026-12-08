@@ -16,6 +16,10 @@ class AlreadyOptedIn(Exception):
     """The student already joined Buddy Finder for this event."""
 
 
+class NotOptedIn(Exception):
+    """The student hasn't joined Buddy Finder for this event."""
+
+
 def opt_in(user_id, event_id, interests):
     """Join Buddy Finder for an event and return the student's group, ready to show."""
     if not db.session.scalar(db.select(Ticket).where(Ticket.user_id == user_id, Ticket.event_id == event_id)):
@@ -41,6 +45,22 @@ def opt_in(user_id, event_id, interests):
                 raise AlreadyOptedIn()
             full_groups.add(group_id)
     raise RuntimeError("Could not find a group, try again")
+
+
+def leave(user_id, event_id):
+    """Leave Buddy Finder for an event. A group left with nobody in it is deleted."""
+    optin = _find_optin(user_id, event_id)
+    if optin is None:
+        raise NotOptedIn()
+    group_id = optin.group_id
+    db.session.delete(optin)
+    db.session.flush()  # so the count below no longer sees this student
+
+    if group_id is not None and not db.session.scalar(
+        db.select(OptIn.id).where(OptIn.group_id == group_id).limit(1)
+    ):
+        db.session.delete(db.session.get(BuddyGroup, group_id))
+    db.session.commit()
 
 
 def _find_optin(user_id, event_id):
@@ -102,3 +122,4 @@ def group_view(group, user_id):
 def _first_name(name):
     """'Sara Lopez' -> 'Sara'. Only the first name is shown to other students."""
     return name.split()[0] if name.split() else name
+
