@@ -252,6 +252,7 @@ function AuthPage({ mode }: AuthPageProps) {
               className="auth-submit-button"
               type="submit"
               disabled={pending}
+              aria-busy={pending}
             >
               {pending ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
             </button>

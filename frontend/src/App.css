@@ -258,3 +258,92 @@ input:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
+/* Motion: pages and cards ease in, buttons spin while busy */
+@keyframes bf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes bf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* "backwards" (not "both") so hover transforms still work once a card has appeared */
+.main-container,
+.auth-form-container,
+.auth-hero-content {
+  animation: bf-rise 350ms ease-out backwards;
+}
+
+.event-card,
+.staff-event,
+.matching-feedback {
+  animation: bf-rise 400ms ease-out backwards;
+}
+
+/* One card after another, then the rest together */
+:is(.event-card, .staff-event):nth-of-type(2) { animation-delay: 50ms; }
+:is(.event-card, .staff-event):nth-of-type(3) { animation-delay: 100ms; }
+:is(.event-card, .staff-event):nth-of-type(4) { animation-delay: 150ms; }
+:is(.event-card, .staff-event):nth-of-type(5) { animation-delay: 200ms; }
+:is(.event-card, .staff-event):nth-of-type(n + 6) { animation-delay: 250ms; }
+
+.event-card {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.event-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+button {
+  transition: background-color 150ms ease, transform 100ms ease, opacity 150ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
+button[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 8px;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bf-spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-container,
+  .auth-form-container,
+  .auth-hero-content,
+  .event-card,
+  .staff-event,
+  .matching-feedback,
+  button[aria-busy="true"]::before {
+    animation: none;
+  }
+
+  .event-card,
+  button {
+    transition: none;
+  }
+
+  .event-card:hover,
+  button:active:not(:disabled) {
+    transform: none;
+  }
+}
