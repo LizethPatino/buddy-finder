@@ -12,3 +12,11 @@ output "cluster_name" {
 output "ip_address" {
   value = google_compute_global_address.ip.address
 }
+
+output "deployer_email" {
+  value = google_service_account.deployer.email
+}
+
+output "workload_identity_provider" {
+  value = google_iam_workload_identity_pool_provider.github.name
+}
