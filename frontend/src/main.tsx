@@ -10,15 +10,11 @@ import { BrowserRouter } from 'react-router';
 
 import './index.css';
 import App from './App.tsx';
-import ClickSpark from './components/reactbits/ClickSpark';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      {/* Small teal sparks wherever you click (off when reduced motion is on) */}
-      <ClickSpark sparkColor="#287c78" sparkCount={8} sparkRadius={22}>
-        <App />
-      </ClickSpark>
+      <App />
     </BrowserRouter>
   </StrictMode>,
 );
