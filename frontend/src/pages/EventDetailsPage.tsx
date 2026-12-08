@@ -244,7 +244,7 @@ function EventDetailsContent({
               <button
                 type="button"
                 className="matching-primary-button"
-                disabled={busy || !hasTicket || selectedInterestIds.length === 0}
+                disabled={busy || selectedInterestIds.length === 0}
                 onClick={() => void handleFindGroup()}
               >
                 {busy ? 'Finding your group...' : 'Find my group'}
