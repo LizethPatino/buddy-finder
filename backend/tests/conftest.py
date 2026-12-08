@@ -126,3 +126,13 @@ def event_with_students(connect):
         return event_id, user_ids
 
     return _make
+
+
+
+@pytest.fixture(autouse=True)
+def no_external_apis(monkeypatch):
+    """Tests never call Nominatim or Open-Meteo: both answer 'nothing found' unless a test says otherwise (this is for avoiding delays and unnecessary calls)."""
+    from app.services import geocoding, weather
+
+    monkeypatch.setattr(geocoding, "find_coordinates", lambda address: None)
+    monkeypatch.setattr(weather, "fetch_forecast", lambda latitude, longitude, when: None)

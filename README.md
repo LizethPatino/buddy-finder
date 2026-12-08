@@ -71,6 +71,11 @@ Built together by the Buddy Finder team.
 
 Each of us adds our own row in our first pull request. How we work: [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+- Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+- Map locations © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, found with [Nominatim](https://nominatim.org/).
+
 ## Licence
 
 [MIT](LICENSE). Copyright (c) 2026 the Buddy Finder team.
