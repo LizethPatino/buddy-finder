@@ -385,3 +385,10 @@
     flex: 1 1 100%;
   }
 }
+
+/* Align navigation links with matching buttons, and show pending actions. */
+.matching-actions a.matching-secondary-button { display: block; text-align: center; text-decoration: none; }
+.matching-actions button:disabled { cursor: not-allowed; }
+.matching-actions .matching-secondary-button:disabled,
+.matching-actions .matching-withdraw-button:disabled { opacity: 0.6; }
+.matching-actions a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }

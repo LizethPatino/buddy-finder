@@ -5,6 +5,7 @@ import { ApiError } from '../api/apiClient';
 import { createEvent, deleteEvent, getEvents, toBuddyEvent, updateEvent } from '../api/eventsApi';
 import { useAuth } from '../auth/AuthContext';
 import ApiStatus from '../components/ApiStatus';
+import StaffStatistics from '../components/StaffStatistics';
 import { useApiResource } from '../hooks/useApiResource';
 import type { EventRequest, EventResponse } from '../types/eventApi';
 import './StaffEventsPage.css';
@@ -45,7 +46,9 @@ function EventForm({ initial, pending, onSave, onCancel }: { initial: Draft; pen
     <label>Meeting point<input disabled={pending} maxLength={200} value={draft.meeting} onChange={e => change('meeting', e.target.value)} /></label>
     <label>Ticket URL<input type="url" disabled={pending} maxLength={500} value={draft.url} onChange={e => change('url', e.target.value)} /></label>
     {error && <p role="alert">{error}</p>}
-    <div className="staff-actions"><button className="primary-button" type="submit" disabled={pending} aria-busy={pending}>{pending ? 'Saving…' : 'Save event'}</button><button className="secondary-button" type="button" disabled={pending} onClick={onCancel}>Cancel</button></div>
+    <div className="staff-actions">
+    <button className="primary-button" type="submit" disabled={pending} aria-busy={pending}>{pending ? 'Saving…' : 'Save event'}</button>
+    <button className="secondary-button" type="button" disabled={pending} onClick={onCancel}>Cancel</button></div>
   </form>;
 }
 /** A page of the event list, including past events for staff management. */
@@ -92,8 +95,20 @@ export default function StaffEventsPage() {
   }
   return <main className="main-container">
     <section className="welcome-section"><h2>Staff dashboard</h2><p>Manage Students' Union events.</p></section>
-    <p>Ticket and group statistics are not available yet.</p>
-    <button className="primary-button" disabled={busy} onClick={() => { setEditing('new'); setError(''); setMessage(''); }}>Create event</button>
+    <StaffStatistics key={revision} token={token} />
+    <div className="staff-create-actions">
+  <button
+    className="primary-button"
+    disabled={busy}
+    onClick={() => {
+      setEditing('new');
+      setError('');
+      setMessage('');
+    }}
+  >
+    Create event
+  </button>
+</div>
     {message && <p role="status">{message}</p>}{error && <p className="staff-error" role="alert">{error}</p>}
     {editing && <section className="page-panel staff-editor"><h3>{editing === 'new' ? 'Create event' : 'Edit event'}</h3>
       <EventForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? blank() : fromEvent(editing)} pending={busy} onCancel={() => setEditing(null)} onSave={payload => { void mutate(signal => editing === 'new' ? createEvent(payload, token, signal) : updateEvent(editing.id, payload, token, signal), 'Event saved.'); }} />

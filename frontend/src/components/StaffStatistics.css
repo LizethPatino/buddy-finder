@@ -1,0 +1,87 @@
+/** Responsive staff analytics, using the existing application design tokens. */
+.staff-statistics {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.staff-statistics-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.staff-statistics-header p {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  margin-top: 4px;
+}
+.staff-statistics-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.staff-statistic {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background);
+}
+.staff-statistic dt {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.staff-statistic dd {
+  margin: 4px 0 0;
+  color: var(--color-primary);
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.staff-statistics-table {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.staff-statistics-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.staff-statistics-table caption {
+  text-align: left;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.staff-statistics-table th,
+.staff-statistics-table td {
+  text-align: right;
+  padding: 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-variant-numeric: tabular-nums;
+}
+.staff-statistics-table th:first-child {
+  text-align: left;
+  min-width: 170px;
+  overflow-wrap: anywhere;
+}
+.staff-statistics-table thead {
+  background: var(--color-background);
+}
+.staff-statistics-table time {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.staff-statistics-table:focus-visible,
+.staff-statistics-header button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}

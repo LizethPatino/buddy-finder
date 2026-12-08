@@ -1,65 +1,58 @@
-/**
- * Shows one buddy group: whether it is ready, the meeting point and the members.
- * Members show first name and interests only.
- */
-
+/** Displays a real buddy group and its readiness, event and members. */
 import { Link } from 'react-router';
-
-import { mockInterests } from '../data/mockInterests';
-
+import { interestLabel } from '../data/interestLabels';
 import type { Group } from '../types/matching';
+import './GroupCard.css';
 
 const READY_SIZE = 3;
-
-/**
- * Turns interest ids into their labels, e.g. ['first_year'] -> 'First year'.
- */
-function interestLabels(ids: string[]): string {
-  return ids
-    .map((id) => mockInterests.find((interest) => interest.id === id)?.label ?? id)
-    .join(', ');
-}
+const MAX_SIZE = 4;
+const eventDate = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London',
+});
 
 interface GroupCardProps {
   group: Group;
   showEventLink?: boolean;
 }
 
-/**
- * Renders a group as a status card.
- */
+/** Shared card for the event details and My Groups pages. */
 function GroupCard({ group, showEventLink = false }: GroupCardProps) {
+  const memberCount = group.members.length;
   return (
-    <article className="matching-feedback" aria-label={`Group for ${group.event.title}`}>
-
-      <h3>
-        {group.ready
-          ? 'Your group is ready'
-          : `Waiting for more buddies (${group.members.length}/${READY_SIZE})`}
-      </h3>
-
-      {showEventLink && (
-        <p>
-          <Link to={`/events/${group.event.id}`}>{group.event.title}</Link>
-        </p>
-      )}
-
-      <p>
-        <strong>Meeting point:</strong> {group.event.meeting_point || 'Not announced yet.'}
-      </p>
-
-      <ul>
+    <article className="buddy-card" aria-label={`Group for ${group.event.title}`}>
+      <header className="buddy-card-header">
+        <span className={`buddy-card-status ${group.ready ? 'buddy-card-ready' : 'buddy-card-forming'}`} role="status">
+          {group.ready ? 'Your group is ready' : 'Group forming'}
+        </span>
+        <h3>{showEventLink ? <Link to={`/events/${group.event.id}`}>{group.event.title}</Link> : 'Meet your buddies'}</h3>
+        {showEventLink && (
+          <p>{eventDate.format(new Date(group.event.starts_at))} (UK time) · {group.event.venue}</p>
+        )}
+      </header>
+      <section className="buddy-card-capacity" aria-label="Group capacity">
+        <p><strong>{memberCount} / {MAX_SIZE} members</strong></p>
+        <progress value={Math.min(memberCount, MAX_SIZE)} max={MAX_SIZE} aria-label="Group capacity" />
+        <p>{group.ready ? 'Your group has enough members to meet.' : `Waiting for ${Math.max(0, READY_SIZE - memberCount)} more ${READY_SIZE - memberCount === 1 ? 'buddy' : 'buddies'} to be ready.`}</p>
+      </section>
+      <ul className="buddy-card-members" aria-label="Group members">
         {group.members.map((member, index) => (
           <li key={`${member.name}-${index}`}>
-            <strong>
-              {member.name}
-              {member.is_me && ' (you)'}
-            </strong>
-            : {interestLabels(member.interests)}
+            <span className="buddy-card-avatar" aria-hidden="true">{member.name.charAt(0).toUpperCase() || '?'}</span>
+            <div className="buddy-card-member-info">
+              <strong>{member.name}{member.is_me && ' (you)'}</strong>
+              <div className="buddy-card-interests">
+                {member.interests.length ? member.interests.map((id, i) => (
+                  <span key={`${id}-${i}`}>{interestLabel(id)}</span>
+                )) : <span>No interests listed</span>}
+              </div>
+            </div>
           </li>
         ))}
       </ul>
-
+      <section className="buddy-card-meeting">
+        <h4>Meeting point</h4>
+        <p>{group.event.meeting_point || 'Not announced yet.'}</p>
+      </section>
     </article>
   );
 }
