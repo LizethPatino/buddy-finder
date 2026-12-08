@@ -11,7 +11,12 @@ from app.routes.blueprint import ApiBlueprint
 from app.schemas.event import EventInSchema, EventPageSchema, EventQuerySchema, EventSchema
 from app.services import geocoding, weather
 
-blp = ApiBlueprint("events", __name__, url_prefix="/api/events", description="Students' Union events")
+blp = ApiBlueprint(
+    "events",
+    __name__,
+    url_prefix="/api/events",
+    description="Full CRUD for events, with map location and weather from external APIs",
+)
 
 
 def _get_event(event_id):

@@ -11,7 +11,12 @@ from app.schemas.error import ErrorSchema
 from app.schemas.matching import INTERESTS, GroupSchema, InterestsSchema, OptInSchema
 from app.services import matching
 
-blp = ApiBlueprint("matching", __name__, url_prefix="/api", description="Interests, opt-in and groups")
+blp = ApiBlueprint(
+    "matching",
+    __name__,
+    url_prefix="/api",
+    description="Pick interests, join a group with shared interests, or leave it",
+)
 
 
 @blp.route("/interests")

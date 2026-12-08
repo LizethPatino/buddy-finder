@@ -18,7 +18,12 @@ from app.schemas.error import ErrorSchema
 from app.schemas.ticket import TicketClaimSchema, TicketSchema
 from app.services.accounts import normalise_email
 
-blp = ApiBlueprint("tickets", __name__, url_prefix="/api", description="Tickets from Native")
+blp = ApiBlueprint(
+    "tickets",
+    __name__,
+    url_prefix="/api",
+    description="Tickets from Native, the SU ticket site (simulated webhook with a shared secret)",
+)
 
 
 def _ticket_view(ticket, event):
