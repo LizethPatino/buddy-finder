@@ -1,4 +1,4 @@
-# runs the tests on every pull request and on main
+# runs the tests on every pull request, and deploys to GKE when main changes
 name: CI/CD
 
 on:
@@ -48,3 +48,57 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  deploy:
+    needs: [backend-test, frontend-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # one deploy at a time
+    concurrency: deploy
+    # id-token lets github log in to google without a stored key
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGISTRY: europe-west2-docker.pkg.dev/buddy-finder-qmul-2026/buddy-finder
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # values from terraform outputs (ci.tf), not secret
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/1016302741656/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: github-deployer@buddy-finder-qmul-2026.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: buddy-finder-gke
+          location: europe-west2
+
+      - name: Build and push images
+        run: |
+          gcloud auth configure-docker europe-west2-docker.pkg.dev --quiet
+          docker build -t "$REGISTRY/backend:$TAG" backend
+          docker build -t "$REGISTRY/frontend:$TAG" frontend
+          docker push "$REGISTRY/backend:$TAG"
+          docker push "$REGISTRY/frontend:$TAG"
+
+      # github secrets -> kubernetes secret that the backend pods read
+      - name: Update backend secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANALYTICS_DATABASE_URL: ${{ secrets.ANALYTICS_DATABASE_URL }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+        run: |
+          kubectl create secret generic backend-secrets \
+            --from-literal=DATABASE_URL="$DATABASE_URL" \
+            --from-literal=ANALYTICS_DATABASE_URL="$ANALYTICS_DATABASE_URL" \
+            --from-literal=JWT_SECRET_KEY="$JWT_SECRET_KEY" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy with helm
+        run: |
+          helm upgrade --install buddy-finder infra/helm/buddy-finder \
+            --set backend.tag="$TAG" --set frontend.tag="$TAG" \
+            --wait --timeout 5m
