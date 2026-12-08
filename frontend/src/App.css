@@ -347,3 +347,10 @@ button[aria-busy="true"]::before {
     transform: none;
   }
 }
+
+/* React Bits SpotlightCard as an event card: keep our card size and a single border */
+.spotlight-card.event-card {
+  padding: 16px;
+  border: none;
+  border-radius: 12px;
+}

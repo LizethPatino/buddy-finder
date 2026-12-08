@@ -11,6 +11,7 @@ import ApiStatus from '../components/ApiStatus';
 import { getEvents, toBuddyEvent } from '../api/eventsApi';
 import { useApiResource } from '../hooks/useApiResource';
 
+import BlurText from '../components/reactbits/BlurText';
 import './EventsPage.css';
 
 const EVENTS_PER_PAGE = 20;
@@ -167,7 +168,7 @@ function EventsPage() {
     <main className="main-container">
 
       <section className="welcome-section">
-        <h2>Find your people before the event starts.</h2>
+        <h2><BlurText text="Find your people before the event starts." delay={60} /></h2>
         <p>Discover events and meet your new buddies.</p>
       </section>
 
