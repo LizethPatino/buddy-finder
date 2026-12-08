@@ -4,11 +4,14 @@
  */
 
 import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
 
 import EventCard from '../components/EventCard';
 import ApiStatus from '../components/ApiStatus';
 
 import { getEvents, toBuddyEvent } from '../api/eventsApi';
+import { getMyGroups } from '../api/matchingApi';
+import { useAuth } from '../auth/AuthContext';
 import { useApiResource } from '../hooks/useApiResource';
 
 import BlurText from '../components/reactbits/BlurText';
@@ -208,18 +211,48 @@ function EventsPage() {
         </section>
 
         <aside className="dashboard-sidebar">
-          <section className="event-card">
-            <h3>Your buddy groups</h3>
-            <p className="event-location">
-              Group information will be available
-              after authentication and matching
-              are connected.
-            </p>
-          </section>
+          <MyGroupsSummary />
         </aside>
 
       </div>
     </main>
+  );
+}
+
+/**
+ * Sidebar with the student's buddy groups, soonest event first.
+ */
+function MyGroupsSummary() {
+  const { state } = useAuth();
+  const token = state.status === 'authenticated' ? state.session.token : '';
+  const load = useCallback((signal: AbortSignal) => getMyGroups(token, signal), [token]);
+  const { state: groups } = useApiResource(load);
+
+  return (
+    <section className="event-card">
+      <h3>Your buddy groups</h3>
+      {groups.status === 'loading' && <p className="event-location">Loading your groups…</p>}
+      {groups.status === 'error' && <p className="event-location">Couldn’t load your groups.</p>}
+      {groups.status === 'success' && (groups.data.length === 0 ? (
+        <p className="event-location">
+          You’re not in a group yet. Open an event you have a ticket for to find your buddies.
+        </p>
+      ) : (
+        <ul className="my-groups-summary">
+          {groups.data.slice(0, 3).map(group => (
+            <li key={group.id}>
+              <Link to={`/events/${group.event.id}`}>{group.event.title}</Link>
+              <span className="event-location">
+                {group.members.length} member{group.members.length === 1 ? '' : 's'} · {group.ready ? 'Ready to meet' : 'Forming'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ))}
+      {groups.status === 'success' && groups.data.length > 0 && (
+        <Link to="/groups" className="back-link">See all my groups →</Link>
+      )}
+    </section>
   );
 }
 
