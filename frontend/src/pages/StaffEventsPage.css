@@ -9,3 +9,21 @@
 .staff-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .staff-error { color: #b42318; overflow-wrap: anywhere; }
 @media (min-width: 768px) { .staff-form { grid-template-columns: 1fr 1fr; } .staff-form .staff-actions { grid-column: 1 / -1; } }
+
+/* Spacing around the event creation action. */
+.staff-create-actions {
+  display: flex;
+  align-items: center;
+  margin: 24px 0;
+}
+
+.staff-create-actions .primary-button {
+  padding: 12px 24px;
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  .staff-create-actions .primary-button {
+    width: 100%;
+  }
+}
