@@ -75,12 +75,12 @@ Website at http://localhost:5173, API docs at http://localhost:5050/api/docs.
 
 ## Team
 
-| Name | What they built |
+| Name | Area |
 | --- | --- |
-| Anggy | **Team lead and backend.** API structure and docs, health check, login and roles, map and weather, interest matching and leaving a group, connecting matching to the website and the event page design. Repository guides. |
-| Atul | **Database and more.** Schema, migrations and database roles, events API, Native ticket webhook and ticket status, staff stats on the read-only role, staff sign-in and dashboard, page animations. |
-| Apoorv | **Frontend.** React app, responsive layout and navigation, login and register screens, shared API client with tests, student and staff screens, matching polish and staff stats on screen. |
-| Ahsan | **Infrastructure and project management.** Terraform, network and image registry, Docker images, Helm chart, GKE Autopilot, static IP, ingress and HTTPS, CI/CD pipeline. ClickUp board. |
+| Anggy | Team lead and backend |
+| Atul | Database |
+| Apoorv | Frontend |
+| Ahsan | Infrastructure and project management |
 
 How we work: [CONTRIBUTING.md](CONTRIBUTING.md).
 
