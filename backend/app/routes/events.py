@@ -9,6 +9,7 @@ from app.extensions import db
 from app.models import Event
 from app.routes.blueprint import ApiBlueprint
 from app.schemas.event import EventInSchema, EventPageSchema, EventQuerySchema, EventSchema
+from app.services import geocoding, weather
 
 blp = ApiBlueprint("events", __name__, url_prefix="/api/events", description="Students' Union events")
 
@@ -19,6 +20,13 @@ def _get_event(event_id):
     if event is None:
         abort(404, error="not_found", message="Event not found.")
     return event
+
+
+def _locate(event):
+    """Find the venue on the map and forget the old weather (it was for the old place)."""
+    coordinates = geocoding.find_coordinates(event.venue)
+    event.latitude, event.longitude = coordinates if coordinates else (None, None)
+    event.weather, event.weather_updated_at = None, None
 
 
 @blp.route("")
@@ -44,6 +52,7 @@ class Events(MethodView):
     def post(self, data):
         """Create an event (staff only)."""
         event = Event(**data, created_by=int(get_jwt_identity()))
+        _locate(event)
         db.session.add(event)
         db.session.commit()
         return event, {"Location": url_for("events.EventById", event_id=event.id)}
@@ -56,8 +65,10 @@ class EventById(MethodView):
     @blp.not_found_docs()
     @blp.response(200, EventSchema)
     def get(self, event_id):
-        """Get one event, with its cached weather and how many students are still looking."""
-        return _get_event(event_id)
+        """Get one event, with its weather (refreshed at most once an hour) and how many students are still looking."""
+        event = _get_event(event_id)
+        weather.refresh_weather(event)
+        return event
 
     @role_required("staff")
     @blp.login_required_docs()
@@ -67,8 +78,14 @@ class EventById(MethodView):
     def put(self, data, event_id):
         """Replace an event's details (staff only). Fields left out are cleared."""
         event = _get_event(event_id)
+        venue_changed = data["venue"] != event.venue
+        time_changed = data["starts_at"] != event.starts_at
         for field, value in data.items():
             setattr(event, field, value)
+        if venue_changed:
+            _locate(event)
+        elif time_changed:
+            event.weather, event.weather_updated_at = None, None  # forecast was for the old time
         db.session.commit()
         return event
 
