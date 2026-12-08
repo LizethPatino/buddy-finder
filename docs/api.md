@@ -64,6 +64,20 @@ An event looks like this. `latitude`, `longitude` and `weather` stay `null` unti
 - **`GET /api/events`** returns `{ "items": [...], "page": 1, "per_page": 20, "total": 42 }`, soonest first. `from` and `to` are ISO dates or times, read as UTC if they have no timezone; use `Z` in URLs, because a `+` turns into a space. `per_page` is 1 to 100 (default 20). An empty page past the end is a 200 with no items.
 - **Staff only** means the token's `role` claim is `staff`. Whoever builds login must issue tokens with `create_access_token(identity=str(user.id), additional_claims={"role": user.role})`.
 
+### Admin stats (built)
+
+`GET /api/admin/stats` (staff only) reads the `event_stats` view as the read-only `bf_analytics` role. Events are soonest first; `totals` adds up the per-event counts:
+
+```json
+{
+  "totals": { "events": 5, "tickets": 410, "optins": 97, "looking": 12, "groups": 23 },
+  "events": [
+    { "event_id": 1, "title": "Winter Social", "starts_at": "2026-12-09T19:00:00+00:00",
+      "ticket_count": 120, "optin_count": 34, "looking_count": 6, "group_count": 8 }
+  ]
+}
+```
+
 ## Error format
 
 Every error, from every endpoint, has the same shape:

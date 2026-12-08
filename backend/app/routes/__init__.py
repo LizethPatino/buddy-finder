@@ -1,4 +1,5 @@
 """API endpoints. One file per group of endpoints."""
+from app.routes.admin import blp as admin_blp
 from app.routes.auth import blp as auth_blp
 from app.routes.events import blp as events_blp
 from app.routes.health import blp as health_blp
@@ -11,3 +12,4 @@ def register_blueprints(api):
     api.register_blueprint(auth_blp)
     api.register_blueprint(events_blp)
     api.register_blueprint(matching_blp)
+    api.register_blueprint(admin_blp)
