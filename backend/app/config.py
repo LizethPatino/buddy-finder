@@ -44,6 +44,13 @@ class Config:
     OPENAPI_JSON_PATH = "openapi.json"
     OPENAPI_SWAGGER_UI_PATH = "/docs"
     OPENAPI_SWAGGER_UI_URL = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
+    # Swagger page: groups closed, no schema list at the bottom, token kept after a refresh
+    OPENAPI_SWAGGER_UI_CONFIG = {
+        "docExpansion": "list",
+        "defaultModelsExpandDepth": -1,
+        "persistAuthorization": True,
+        "displayRequestDuration": True,
+    }
     API_SPEC_OPTIONS = {
         "info": {
             "description": (

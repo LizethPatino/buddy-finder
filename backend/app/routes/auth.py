@@ -11,7 +11,12 @@ from app.schemas.auth import LoginSchema, RegisterSchema, TokenSchema, UserSchem
 from app.schemas.error import ErrorSchema
 from app.services import accounts
 
-blp = ApiBlueprint("auth", __name__, url_prefix="/api", description="Accounts and login")
+blp = ApiBlueprint(
+    "auth",
+    __name__,
+    url_prefix="/api",
+    description="Student accounts, hashed passwords and login tokens",
+)
 
 
 def _email_from_body():

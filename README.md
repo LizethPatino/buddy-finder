@@ -1,75 +1,88 @@
 # Buddy Finder
 
-![Status: in progress](docs/images/status-in-progress.svg)
-
 **Find your people before the event starts.**
 
-> [!IMPORTANT]
-> **This project is in progress.** We are building it now; the app is not running yet. See [Project status](#project-status) for what is done and what is next. Due 10 December 2026.
+Buddy Finder puts students who have a ticket for the same Students' Union event into small groups of 3–4 with shared interests, and gives each group a meeting point. No phone numbers or emails are shared.
 
-Buddy Finder will put students who have a ticket for the same Students' Union event into small groups of 3–4 with shared interests, and give each group a meeting point. No phone numbers or emails are shared.
+**Live:** https://buddy-finder.duckdns.org · **API docs:** https://buddy-finder.duckdns.org/api/docs
 
 Group mini project for **ECS781P Cloud Computing**, Queen Mary University of London (2026/27).
 
 > Student prototype designed for Queen Mary Students' Union. Not an official QMSU product.
 
-## How it will work
+## How it works
 
-1. Staff create an event; the app adds its map location and weather forecast.
-2. A student claims a ticket (the SU ticketing platform, Native, is simulated with a webhook).
-3. The student opts in and picks interests from a fixed list.
-4. The app matches them into a group of 3–4 and emails everyone the meeting point.
+1. Staff create an event. The app finds its location on a map and shows the weather forecast for that hour.
+2. A student gets a ticket. Native, the SU ticketing platform, is simulated with a webhook.
+3. The student picks their interests and taps **Find my group**.
+4. The app puts them in the open group with the most shared interests. A group is ready at 3 people and full at 4.
+5. The student sees their group (first names only) and the meeting point in **My groups**. They can leave at any time.
+6. Staff see live numbers on their dashboard: tickets, opt-ins and groups.
 
-## Planned architecture
+## Architecture
 
-![Planned architecture: a load balancer sends website traffic to a React app and /api traffic to autoscaled Flask pods on Google Kubernetes Engine, which use PostgreSQL on Neon and external APIs for weather, maps and email](docs/images/architecture.png)
+![Architecture: a load balancer sends website traffic to a React app and /api traffic to Flask pods on Google Kubernetes Engine, which use PostgreSQL on Neon and external APIs for weather and maps](docs/images/architecture.png)
 
-The API is stateless (JWT login), so Kubernetes can add pods under load. Details in [`docs/architecture.md`](docs/architecture.md).
+- **Website:** React (Vite, TypeScript), served by nginx.
+- **API:** Flask with flask-smorest and SQLAlchemy, run by gunicorn. It is stateless (JWT login), so Kubernetes can run more pods under load.
+- **Database:** PostgreSQL on Neon, with separate roles for the app, migrations and read-only staff stats.
+- **External APIs:** Nominatim (map location) and Open-Meteo (weather). Both are free and need no key.
+- **Cloud:** GKE Autopilot built with Terraform, deployed with Helm, HTTPS with a static IP and a managed certificate.
+- **CI/CD:** GitHub Actions runs the tests on every pull request and deploys every merge to `main`.
 
-**Stack:** Flask, flask-smorest, SQLAlchemy, React (Vite), PostgreSQL on Neon, Docker, GKE, bcrypt, JWT, pytest, Locust.
+More detail: [`docs/architecture.md`](docs/architecture.md), [`docs/api.md`](docs/api.md), [`docs/database.md`](docs/database.md).
 
 ## Project status
 
-- [x] Idea, scope and API contract
-- [x] UI mockups
-- [x] Repository setup and team guides
-- [ ] Project skeleton and local setup with Docker Compose
-- [ ] Accounts, login and roles
-- [ ] Events, tickets and group matching
-- [ ] Weather, maps and email integrations
-- [ ] React website
-- [ ] Deployment on Google Kubernetes Engine with HTTPS
-- [ ] Load test and autoscaling
+- [x] Accounts, login and roles (student and staff)
+- [x] Events, simulated Native tickets and group matching
+- [x] Map location and weather forecast
+- [x] React website for students and staff
+- [x] Deployed on Google Kubernetes Engine with HTTPS and CI/CD
+- [ ] Autoscaling and load test
 
-## Getting started
+## Run it locally
 
-> Available once the project skeleton is merged.
-
-Needs Git and Docker Desktop.
+Needs Git, Python 3.13 and Node 20+.
 
 ```bash
 git clone https://github.com/LizethPatino/buddy-finder.git
 cd buddy-finder
-cp .env.example .env
-docker compose up --build
+cp .env.example .env              # fill in the values; see docs/database.md
 ```
 
-Website at http://localhost:5173, API docs at http://localhost:5000/api/docs. Tests: `cd backend && pytest`.
+**API**, on port 5050. On a Mac, AirPlay uses port 5000.
 
-Planned endpoints and error format: [`docs/api.md`](docs/api.md). Database setup and roles: [`docs/database.md`](docs/database.md).
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+flask --app app:create_app run --port 5050 --debug
+```
+
+**Website**, in another terminal:
+
+```bash
+cd frontend
+cp .env.example .env              # API_PROXY_TARGET=http://127.0.0.1:5050
+npm ci
+npm run dev
+```
+
+Website at http://localhost:5173, API docs at http://localhost:5050/api/docs.
+
+**Tests:** `cd backend && pytest` and `cd frontend && npm test`.
 
 ## Team
 
-Built together by the Buddy Finder team.
-
-| Name | Area |
+| Name | What they built |
 | --- | --- |
-| Apoorv | Frontend development, responsive UI and API integration |
-| Ahsan | Infrastructure: Docker, Kubernetes, HTTPS, autoscaling and CI/CD, Clickup (PM) |
-| Atul Mathur | Database |
-| Anggy Patiño | Team lead and Backend: API, login and roles, matching and external APIs |
+| Anggy | **Team lead and backend.** API structure and docs, health check, login and roles, map and weather, interest matching and leaving a group, connecting matching to the website and the event page design. Repository guides. |
+| Atul | **Database and more.** Schema, migrations and database roles, events API, Native ticket webhook and ticket status, staff stats on the read-only role, staff sign-in and dashboard, page animations. |
+| Apoorv | **Frontend.** React app, responsive layout and navigation, login and register screens, shared API client with tests, student and staff screens, matching polish and staff stats on screen. |
+| Ahsan | **Infrastructure and project management.** Terraform, network and image registry, Docker images, Helm chart, GKE Autopilot, static IP, ingress and HTTPS, CI/CD pipeline. ClickUp board. |
 
-Each of us adds our own row in our first pull request. How we work: [CONTRIBUTING.md](CONTRIBUTING.md).
+How we work: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

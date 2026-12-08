@@ -6,7 +6,12 @@ from flask.views import MethodView
 from app.routes.blueprint import ApiBlueprint
 from app.schemas.health import HealthSchema
 
-blp = ApiBlueprint("health", __name__, url_prefix="/api/health", description="Health check")
+blp = ApiBlueprint(
+    "health",
+    __name__,
+    url_prefix="/api/health",
+    description="Which pod answered. Call it many times under load to see scaling",
+)
 
 
 @blp.route("")

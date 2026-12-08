@@ -7,7 +7,12 @@ from app.extensions import db
 from app.routes.blueprint import ApiBlueprint
 from app.schemas.admin import StatsSchema
 
-blp = ApiBlueprint("admin", __name__, url_prefix="/api/admin", description="Staff only")
+blp = ApiBlueprint(
+    "admin",
+    __name__,
+    url_prefix="/api/admin",
+    description="Staff stats, read through a read-only database role",
+)
 
 STATS_QUERY = text("SELECT * FROM event_stats ORDER BY starts_at, event_id")
 
