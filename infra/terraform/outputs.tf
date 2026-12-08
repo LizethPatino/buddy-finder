@@ -8,3 +8,7 @@ output "registry_url" {
 output "cluster_name" {
   value = google_container_cluster.gke.name
 }
+
+output "ip_address" {
+  value = google_compute_global_address.ip.address
+}

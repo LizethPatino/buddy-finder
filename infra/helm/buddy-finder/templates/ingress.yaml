@@ -1,0 +1,46 @@
+# google load balancer with https, /api goes to backend and the rest to frontend
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: buddy-finder-cert
+spec:
+  domains:
+    - {{ .Values.ingress.domain }}
+---
+# send http visitors to https
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: buddy-finder-frontend-config
+spec:
+  redirectToHttps:
+    enabled: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: buddy-finder
+  annotations:
+    kubernetes.io/ingress.class: gce
+    kubernetes.io/ingress.global-static-ip-name: {{ .Values.ingress.staticIpName }}
+    networking.gke.io/managed-certificates: buddy-finder-cert
+    networking.gke.io/v1beta1.FrontendConfig: buddy-finder-frontend-config
+spec:
+  rules:
+    - host: {{ .Values.ingress.domain }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
