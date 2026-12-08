@@ -1,8 +1,12 @@
 
 /**
- * Displays additional event information returned by the API.
+ * "Plan your night": everything a student needs to get to the event.
+ * Shows the two external services where everyone can see them:
+ * the map location (Nominatim + OpenStreetMap) and the forecast (Open-Meteo).
  * Missing external-service data is handled gracefully.
  */
+
+import type { ReactNode } from 'react';
 
 import type { EventResponse } from '../types/eventApi';
 
@@ -48,17 +52,23 @@ function readWeather(value: unknown) {
       ? data.summary
       : null;
 
+  const rainChance =
+    typeof data.rain_chance === 'number' &&
+    Number.isFinite(data.rain_chance)
+      ? Math.min(Math.max(data.rain_chance, 0), 100)
+      : null;
+
   if (temperature === null && !summary) {
     return null;
   }
 
-  return { temperature, summary };
+  return { temperature, summary, rainChance };
 }
 
 /**
- * Formats the weather cache timestamp in London time.
+ * Formats when the forecast was last fetched, in London time.
  */
-function formatUpdatedAt(value: string | null) {
+function formatCheckedAt(value: string | null) {
   if (!value) return null;
 
   const date = new Date(value);
@@ -68,14 +78,43 @@ function formatUpdatedAt(value: string | null) {
   }
 
   return new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
     timeZone: 'Europe/London',
   }).format(date);
 }
 
 /**
- * Displays meeting point, weather, map and ticket links.
+ * Formats the event start for the forecast, e.g. "Wed 9 Dec, 18:30".
+ */
+function formatForecastFor(value: string) {
+  const date = new Date(value);
+
+  if (!Number.isFinite(date.getTime())) {
+    return null;
+  }
+
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/London',
+  }).format(date);
+}
+
+/**
+ * A credit line for an external service. Links open in a new tab.
+ */
+function Source({ children }: { children: ReactNode }) {
+  return <p className="plan-source">{children}</p>;
+}
+
+/**
+ * Displays the map, the weather, the meeting point and the ticket link.
  */
 export default function EventInformation({
   event,
@@ -83,7 +122,8 @@ export default function EventInformation({
   event: EventResponse;
 }) {
   const weather = readWeather(event.weather);
-  const updatedAt = formatUpdatedAt(event.weather_updated_at);
+  const checkedAt = formatCheckedAt(event.weather_updated_at);
+  const forecastFor = formatForecastFor(event.starts_at);
   const ticketUrl = safeExternalUrl(event.native_url);
 
   const latitude = event.latitude;
@@ -101,98 +141,110 @@ export default function EventInformation({
     ? `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`
     : null;
 
+  // A small box around the venue, with a pin on it.
+  // Smaller numbers zoom in. The box is wider than tall, like the map.
+  const ZOOM_LAT = 0.001;
+  const ZOOM_LON = 0.003;
+
+  const embedUrl = validCoordinates
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${longitude - ZOOM_LON},${latitude - ZOOM_LAT},${longitude + ZOOM_LON},${latitude + ZOOM_LAT}&layer=mapnik&marker=${latitude},${longitude}`
+    : null;
+
   return (
-    <section
-      className="page-panel event-information-panel"
-      aria-labelledby="event-information-heading"
-    >
-      <h3 id="event-information-heading">
-        Event information
-      </h3>
+    <section className="page-panel plan" aria-labelledby="plan-heading">
 
-      <div className="event-information-grid">
+      <h3 id="plan-heading" className="plan-heading">Plan your night</h3>
 
-        <div className="event-information-item">
-          <h4>Meeting point</h4>
-          <p>
-            {event.meeting_point || 'Not announced yet.'}
-          </p>
-        </div>
+      <div className="plan-grid">
 
-        <div className="event-information-item">
-          <h4>Cached event weather</h4>
+        {/* Map: Nominatim found the coordinates, OpenStreetMap draws the map */}
+        <article className="plan-card plan-map">
+          <h4 className="plan-label">Where it is</h4>
+          <p className="plan-venue">{event.venue}</p>
+
+          {embedUrl && mapUrl ? (
+            <>
+              <iframe
+                className="plan-map-frame"
+                title={`Map of ${event.venue}`}
+                src={embedUrl}
+                loading="lazy"
+              />
+              <Source>
+                Location by{' '}
+                <a href="https://nominatim.org/" target="_blank" rel="noopener noreferrer">Nominatim</a>
+                {' · Map © '}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+                {' · '}
+                <a href={mapUrl} target="_blank" rel="noopener noreferrer">Open larger map ↗</a>
+              </Source>
+            </>
+          ) : (
+            <p className="plan-empty">We couldn't place this venue on the map.</p>
+          )}
+        </article>
+
+        {/* Weather from Open-Meteo, for the hour the event starts */}
+        <article className="plan-card plan-weather">
+          <h4 className="plan-label">Weather at the event</h4>
+          {forecastFor && <p className="plan-venue">{forecastFor}</p>}
 
           {weather ? (
             <>
               {weather.temperature !== null && (
-                <p className="event-temperature">
-                  {weather.temperature}°C
-                </p>
+                <p className="plan-temperature">{weather.temperature}°C</p>
               )}
 
-              {weather.summary && <p>{weather.summary}</p>}
+              {weather.summary && <p className="plan-summary">{weather.summary}</p>}
 
-              {updatedAt && (
-                <p className="event-weather-updated">
-                  Updated: {updatedAt}
-                </p>
+              {weather.rainChance !== null && (
+                <div className="plan-rain">
+                  <div className="plan-rain-text">
+                    <span>Chance of rain</span>
+                    <strong>{weather.rainChance}%</strong>
+                  </div>
+                  <div
+                    className="plan-rain-bar"
+                    role="meter"
+                    aria-label="Chance of rain"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={weather.rainChance}
+                  >
+                    <span style={{ width: `${weather.rainChance}%` }} />
+                  </div>
+                </div>
               )}
+
+              <Source>
+                Forecast by{' '}
+                <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+                {checkedAt && ` · checked ${checkedAt}`}
+              </Source>
             </>
           ) : (
-            <p>Weather information is not available yet.</p>
+            <p className="plan-empty">
+              The forecast shows up here when the event is less than 16 days away.
+            </p>
           )}
-        </div>
-
-        <div className="event-information-item">
-          <h4>Buddy matching</h4>
-          <p>
-            {Number.isInteger(event.looking_count) &&
-            event.looking_count >= 0
-              ? `${event.looking_count} ${
-                  event.looking_count === 1
-                    ? 'student'
-                    : 'students'
-                } currently looking for a group.`
-              : 'Matching count is unavailable.'}
-          </p>
-        </div>
-
-        <div className="event-information-item">
-          <h4>Event venue</h4>
-          <p>{event.venue}</p>
-        </div>
+        </article>
 
       </div>
 
-      <div className="event-external-actions">
+      {/* What the group needs to find each other, and the way to get a ticket */}
+      <div className="plan-meet">
+        <div>
+          <h4 className="plan-label">Meet your group at</h4>
+          <p className="plan-meet-place">{event.meeting_point || 'Not announced yet'}</p>
+        </div>
 
-        {mapUrl ? (
-          <a
-            href={mapUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="secondary-button"
-          >
-            View location on map ↗
+        {ticketUrl && (
+          <a href={ticketUrl} target="_blank" rel="noopener noreferrer" className="primary-button plan-tickets">
+            Get your ticket ↗
           </a>
-        ) : (
-          <p>Map location is not available yet.</p>
         )}
-
-        {ticketUrl ? (
-          <a
-            href={ticketUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="primary-button"
-          >
-            Event tickets ↗
-          </a>
-        ) : (
-          <p>Ticket link is not available yet.</p>
-        )}
-
       </div>
+
     </section>
   );
 }
