@@ -18,9 +18,10 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
     # Reconnect if Neon closed the connection while sleeping
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 300}
-    # Optional read-only connection for the admin stats
+    # Optional read-only connection for the admin stats. Extra binds don't inherit
+    # SQLALCHEMY_ENGINE_OPTIONS, so the same reconnect options are repeated here.
     SQLALCHEMY_BINDS = (
-        {"analytics": os.environ["ANALYTICS_DATABASE_URL"]}
+        {"analytics": {"url": os.environ["ANALYTICS_DATABASE_URL"], **SQLALCHEMY_ENGINE_OPTIONS}}
         if os.environ.get("ANALYTICS_DATABASE_URL")
         else {}
     )
