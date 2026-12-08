@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthContext';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+import BlurText from '../components/reactbits/BlurText';
 import './AuthPage.css';
 
 interface AuthPageProps {
@@ -42,8 +43,7 @@ function AuthHero() {
         </div>
 
         <h1>
-          Going to an event alone?
-          Find your people first.
+          <BlurText text="Going to an event alone? Find your people first." delay={80} />
         </h1>
 
         <p>
@@ -252,6 +252,7 @@ function AuthPage({ mode }: AuthPageProps) {
               className="auth-submit-button"
               type="submit"
               disabled={pending}
+              aria-busy={pending}
             >
               {pending ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
             </button>

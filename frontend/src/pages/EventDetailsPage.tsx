@@ -196,6 +196,7 @@ function EventDetailsContent({
                 type="button"
                 className="matching-withdraw-button"
                 disabled={busy}
+                aria-busy={busy}
                 onClick={() => void handleLeaveGroup()}
               >
                 {busy ? 'Leaving...' : 'Leave group'}
@@ -245,6 +246,7 @@ function EventDetailsContent({
                 type="button"
                 className="matching-primary-button"
                 disabled={busy || selectedInterestIds.length === 0}
+                aria-busy={busy}
                 onClick={() => void handleFindGroup()}
               >
                 {busy ? 'Finding your group...' : 'Find my group'}

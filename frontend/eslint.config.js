@@ -12,7 +12,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'src/components/reactbits']), // reactbits: third-party components copied as-is
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
