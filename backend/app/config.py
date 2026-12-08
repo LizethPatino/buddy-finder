@@ -25,6 +25,9 @@ class Config:
         else {}
     )
 
+    # Shared secret Native sends with the "ticket claimed" webhook (webhook is off if unset)
+    NATIVE_WEBHOOK_SECRET = os.environ.get("NATIVE_WEBHOOK_SECRET")
+
     # Login tokens last 1 hour
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)

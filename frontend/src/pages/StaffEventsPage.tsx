@@ -47,7 +47,7 @@ function EventForm({ initial, pending, onSave, onCancel }: { initial: Draft; pen
     <label>Ticket URL<input type="url" disabled={pending} maxLength={500} value={draft.url} onChange={e => change('url', e.target.value)} /></label>
     {error && <p role="alert">{error}</p>}
     <div className="staff-actions">
-    <button className="primary-button" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save event'}</button>
+    <button className="primary-button" type="submit" disabled={pending} aria-busy={pending}>{pending ? 'Saving…' : 'Save event'}</button>
     <button className="secondary-button" type="button" disabled={pending} onClick={onCancel}>Cancel</button></div>
   </form>;
 }

@@ -258,3 +258,245 @@ input:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
+/* Motion: pages and cards ease in, buttons spin while busy */
+@keyframes bf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes bf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* "backwards" (not "both") so hover transforms still work once a card has appeared */
+.main-container,
+.auth-form-container,
+.auth-hero-content {
+  animation: bf-rise 350ms ease-out backwards;
+}
+
+.event-card,
+.staff-event,
+.matching-feedback {
+  animation: bf-rise 400ms ease-out backwards;
+}
+
+/* One card after another, then the rest together */
+:is(.event-card, .staff-event):nth-of-type(2) { animation-delay: 50ms; }
+:is(.event-card, .staff-event):nth-of-type(3) { animation-delay: 100ms; }
+:is(.event-card, .staff-event):nth-of-type(4) { animation-delay: 150ms; }
+:is(.event-card, .staff-event):nth-of-type(5) { animation-delay: 200ms; }
+:is(.event-card, .staff-event):nth-of-type(n + 6) { animation-delay: 250ms; }
+
+.event-card {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.event-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+button {
+  transition: background-color 150ms ease, transform 100ms ease, opacity 150ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
+button[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 8px;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bf-spin 700ms linear infinite;
+}
+
+/* React Bits SpotlightCard as an event card: keep our card size and a single border */
+.spotlight-card.event-card {
+  padding: 16px;
+  border: none;
+  border-radius: 12px;
+}
+
+/* Small touches across the app */
+@keyframes bf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes bf-float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes bf-shake {
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+@keyframes bf-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Top bar: logo circles pop in once, the active page gets a growing underline */
+.brand-logo .logo-circle {
+  animation: bf-pop 400ms ease-out backwards;
+}
+.brand-logo .logo-circle:nth-child(2) { animation-delay: 80ms; }
+.brand-logo .logo-circle:nth-child(3) { animation-delay: 160ms; }
+
+.responsive-nav .nav-item {
+  position: relative;
+  transition: color 150ms ease;
+}
+
+.responsive-nav .nav-item::after {
+  content: "";
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transition: transform 200ms ease;
+}
+
+.responsive-nav .nav-item-active::after {
+  transform: scaleX(1);
+}
+
+/* Sign-in page: the avatars arrive one by one, and the missing buddy floats */
+.auth-avatar {
+  animation: bf-pop 400ms ease-out backwards;
+}
+.auth-avatar:nth-child(2) { animation-delay: 100ms; }
+.auth-avatar:nth-child(3) { animation-delay: 200ms; }
+.auth-avatar:nth-child(4) {
+  animation: bf-pop 400ms ease-out 300ms backwards, bf-float 3s ease-in-out 1s infinite;
+}
+
+/* Text boxes: a soft glow when focused */
+input,
+textarea,
+select {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 4px rgba(40, 124, 120, 0.15);
+}
+
+/* Buttons and links */
+.primary-button,
+.auth-submit-button,
+.matching-primary-button {
+  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+:is(.primary-button, .auth-submit-button, .matching-primary-button):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(40, 124, 120, 0.25);
+}
+
+.back-link,
+.event-detail-back {
+  display: inline-block;
+  transition: transform 150ms ease;
+}
+
+:is(.back-link, .event-detail-back):hover {
+  transform: translateX(-3px);
+}
+
+/* Interest chips: a small pop when picked */
+.interest-chip {
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.interest-chip-selected {
+  animation: bf-pop-small 250ms ease-out;
+}
+
+.interest-check {
+  animation: bf-pop 200ms ease-out;
+}
+
+@keyframes bf-pop-small {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+/* Event page: info boxes rise in turn, the ticket badge pops in */
+.event-information-item {
+  animation: bf-rise 400ms ease-out backwards;
+}
+.event-information-item:nth-child(2) { animation-delay: 60ms; }
+.event-information-item:nth-child(3) { animation-delay: 120ms; }
+.event-information-item:nth-child(4) { animation-delay: 180ms; }
+
+.event-ticket-status {
+  animation: bf-pop 350ms ease-out 150ms backwards;
+}
+
+/* Group card: members appear one by one */
+.matching-feedback li {
+  animation: bf-rise 300ms ease-out backwards;
+}
+.matching-feedback li:nth-child(2) { animation-delay: 80ms; }
+.matching-feedback li:nth-child(3) { animation-delay: 160ms; }
+.matching-feedback li:nth-child(4) { animation-delay: 240ms; }
+
+/* Staff edit form slides open */
+.staff-editor {
+  animation: bf-rise 300ms ease-out;
+}
+
+/* Errors shake once so they're noticed */
+.auth-error,
+.staff-error,
+.matching-hint[role="alert"] {
+  animation: bf-shake 350ms ease-in-out;
+}
+
+/* Loading spinner appears after a moment, so quick loads don't flash it */
+.api-status {
+  animation: bf-fade 300ms ease-out 200ms backwards;
+}
+
+/* People who ask for less motion get none */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

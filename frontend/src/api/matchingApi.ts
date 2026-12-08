@@ -2,7 +2,7 @@
 import { ApiError, apiRequest } from './apiClient.ts';
 import { interestLabel } from '../data/interestLabels.ts';
 import type { Interest } from '../types/interest';
-import type { Group } from '../types/matching';
+import type { Group, Ticket } from '../types/matching';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -59,6 +59,25 @@ export async function getMyGroups(token: string, signal?: AbortSignal): Promise<
   const groups = await apiRequest<unknown>('/me/groups', { token, signal });
   if (!Array.isArray(groups) || !groups.every(isGroup)) throw invalidResponse(200);
   return groups;
+}
+
+/** Validates ticket ownership data before it is used by the UI. */
+function isTicket(value: unknown): value is Ticket {
+  if (!isRecord(value) || !isId(value.id) || typeof value.claimed_at !== 'string' ||
+    !Number.isFinite(Date.parse(value.claimed_at))) return false;
+  const event = value.event;
+  return isRecord(event) && isId(event.id) && typeof event.title === 'string' &&
+    typeof event.venue === 'string' && typeof event.starts_at === 'string' &&
+    Number.isFinite(Date.parse(event.starts_at));
+}
+
+/** Retrieves and validates the logged-in user's tickets, soonest event first. */
+export async function getMyTickets(token: string, signal?: AbortSignal): Promise<Ticket[]> {
+  const tickets = await apiRequest<unknown>('/me/tickets', { token, signal });
+  if (!Array.isArray(tickets) || !tickets.every(isTicket)) {
+    throw new ApiError(200, 'invalid_response', 'The server returned unexpected ticket information. Please refresh and try again.');
+  }
+  return tickets;
 }
 
 /** Leaves Buddy Finder for an event. A successful DELETE has no body. */

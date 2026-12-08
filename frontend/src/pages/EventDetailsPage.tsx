@@ -14,7 +14,7 @@ import GroupCard from '../components/GroupCard';
 
 import { ApiError } from '../api/apiClient';
 import { getEventById, toBuddyEvent } from '../api/eventsApi';
-import { getInterests, getMyGroups, leaveGroup, optIn } from '../api/matchingApi';
+import { getInterests, getMyGroups, getMyTickets, leaveGroup, optIn } from '../api/matchingApi';
 import { useAuth } from '../auth/AuthContext';
 import { useApiResource } from '../hooks/useApiResource';
 
@@ -28,17 +28,19 @@ interface EventDetailsContentProps {
   event: BuddyEvent;
   details: EventResponse;
   initialGroup: Group | null;
+  hasTicket: boolean;
   token: string;
 }
 
 /**
  * Displays event information and the matching panel.
- * The API checks the ticket: without one, joining answers 403.
+ * Ticket ownership controls eligibility; the API independently enforces it.
  */
 function EventDetailsContent({
   event,
   details,
   initialGroup,
+  hasTicket,
   token,
 }: EventDetailsContentProps) {
 
@@ -59,6 +61,7 @@ function EventDetailsContent({
    * Adds or removes an interest identifier.
    */
   function handleToggleInterest(interestId: string) {
+    if (!hasTicket || busy) return;
     setSelectedInterestIds((previous) =>
       previous.includes(interestId)
         ? previous.filter((id) => id !== interestId)
@@ -81,7 +84,7 @@ function EventDetailsContent({
 
   /** Sends the chosen interests and restores an existing group on a conflict. */
   async function handleFindGroup() {
-    if (busy || interestsState.status !== 'success' || validSelection.length === 0) return;
+    if (busy || !hasTicket || interestsState.status !== 'success' || validSelection.length === 0) return;
     setAction('join');
     setError('');
     try {
@@ -155,9 +158,17 @@ function EventDetailsContent({
 
         <div className="event-detail-header">
 
-          {group && (
+          {group ? (
             <span className="event-ticket-status ticket-claimed">
               In a buddy group
+            </span>
+          ) : hasTicket ? (
+            <span className="event-ticket-status ticket-claimed">
+              Ticket claimed
+            </span>
+          ) : (
+            <span className="event-ticket-status ticket-required">
+              No ticket yet
             </span>
           )}
 
@@ -205,11 +216,11 @@ function EventDetailsContent({
           /* Already matched: show the group */
           <div className="matching-actions">
             <GroupCard group={group} />
-            <button type="button" className="matching-secondary-button" disabled={busy} onClick={() => void handleRefreshGroup()}>
+            <button type="button" className="matching-secondary-button" disabled={busy} aria-busy={action === 'refresh'} onClick={() => void handleRefreshGroup()}>
               {action === 'refresh' ? 'Refreshing...' : 'Refresh group'}
             </button>
             <Link to="/groups" className="matching-secondary-button">See all my groups</Link>
-            <button type="button" className="matching-withdraw-button" disabled={busy} onClick={() => void handleLeaveGroup()}>
+            <button type="button" className="matching-withdraw-button" disabled={busy} aria-busy={action === 'leave'} onClick={() => void handleLeaveGroup()}>
               {action === 'leave' ? 'Leaving...' : 'Leave group'}
             </button>
             {error && <p className="matching-hint" role="alert">{error}</p>}
@@ -226,8 +237,17 @@ function EventDetailsContent({
 
               <p className="matching-description">
                 Select the interests that best describe you.
-                You need a ticket for this event to join.
               </p>
+
+              {!hasTicket && (
+                <div className="ticket-notice" role="status">
+                  <h3>You need a ticket first</h3>
+                  <p>
+                    Claim a ticket for this event on the Students' Union website,
+                    then refresh this page to find your group.
+                  </p>
+                </div>
+              )}
 
               {interestsState.status === 'loading' ? (
                 <ApiStatus status="loading" message="Loading interests..." />
@@ -236,7 +256,7 @@ function EventDetailsContent({
               ) : availableInterests.length === 0 ? (
                 <ApiStatus status="empty" message="No interests are available right now." />
               ) : (
-                <InterestSelector interests={availableInterests} selectedInterestIds={validSelection} onToggle={handleToggleInterest} disabled={busy} />
+                <InterestSelector interests={availableInterests} selectedInterestIds={validSelection} onToggle={handleToggleInterest} disabled={busy || !hasTicket} />
               )}
 
             </div>
@@ -246,13 +266,14 @@ function EventDetailsContent({
               <button
                 type="button"
                 className="matching-primary-button"
-                disabled={busy || interestsState.status !== 'success' || validSelection.length === 0}
+                disabled={busy || !hasTicket || interestsState.status !== 'success' || validSelection.length === 0}
+                aria-busy={action === 'join'}
                 onClick={() => void handleFindGroup()}
               >
                 {action === 'join' ? 'Finding your group...' : 'Find my group'}
               </button>
 
-              {interestsState.status === 'success' && availableInterests.length > 0 && validSelection.length === 0 && (
+              {hasTicket && interestsState.status === 'success' && availableInterests.length > 0 && validSelection.length === 0 && (
                 <p className="matching-hint">
                   Select at least one interest to continue.
                 </p>
@@ -319,14 +340,16 @@ function EventDetailsLoader({
   const loadEvent = useCallback(
     async (signal: AbortSignal) => {
       try {
-        const [response, groups] = await Promise.all([
+        const [response, groups, tickets] = await Promise.all([
           getEventById(eventId, signal),
           getMyGroups(token, signal),
+          getMyTickets(token, signal),
         ]);
         return {
           event: toBuddyEvent(response),
           details: response,
           group: groups.find((group) => group.event.id === eventId) ?? null,
+          hasTicket: tickets.some((ticket) => ticket.event.id === eventId),
         };
       } catch (cause) {
         if (!signal.aborted && cause instanceof ApiError && cause.status === 401) invalidate(token);
@@ -387,6 +410,7 @@ function EventDetailsLoader({
       event={state.data.event}
       details={state.data.details}
       initialGroup={state.data.group}
+      hasTicket={state.data.hasTicket}
       token={token}
     />
   );

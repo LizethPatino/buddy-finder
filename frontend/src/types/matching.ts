@@ -19,6 +19,13 @@ export interface GroupEvent {
   meeting_point: string | null;
 }
 
+/** A ticket the student claimed on Native, with its event. Based on the backend TicketSchema. */
+export interface Ticket {
+  id: number;
+  claimed_at: string;
+  event: { id: number; title: string; venue: string; starts_at: string };
+}
+
 /** A student's group for one event. Ready once it has 3 or more members. */
 export interface Group {
   id: number;

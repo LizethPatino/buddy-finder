@@ -4,6 +4,8 @@
 
 import { Link } from 'react-router';
 
+import SpotlightCard from './reactbits/SpotlightCard';
+
 interface EventCardProps {
   eventId: number;
   title: string;
@@ -21,7 +23,8 @@ function EventCard({
   location,
 }: EventCardProps) {
   return (
-    <article className="event-card">
+    // A soft teal light follows the pointer over the card
+    <SpotlightCard className="event-card" role="article" theme="light" spotlightColor="#287c78" intensity={0.6}>
 
       <div className="event-details">
         <h3 className="event-title">{title}</h3>
@@ -38,7 +41,7 @@ function EventCard({
         </Link>
       </div>
 
-    </article>
+    </SpotlightCard>
   );
 }
 
