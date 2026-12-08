@@ -153,7 +153,7 @@ export default function EventInformation({
   return (
     <section className="page-panel plan" aria-labelledby="plan-heading">
 
-      <h3 id="plan-heading" className="plan-heading">Plan your night</h3>
+      <h3 id="plan-heading" className="plan-heading">Before you go</h3>
 
       <div className="plan-grid">
 
