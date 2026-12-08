@@ -78,6 +78,25 @@ An event looks like this. `latitude`, `longitude` and `weather` stay `null` unti
 }
 ```
 
+### Tickets (built)
+
+A student needs a ticket to opt in to an event. Tickets come from Native, the Students' Union ticket site: when a student claims one, Native calls our webhook with a shared secret. Native isn't really connected, so for the demo we play Native ourselves:
+
+```bash
+curl -X POST http://localhost:5050/api/webhooks/native/ticket-claimed \
+  -H "X-Native-Secret: $NATIVE_WEBHOOK_SECRET" -H "Content-Type: application/json" \
+  -d '{"email": "sara@qmul.ac.uk", "event_id": 1}'
+```
+
+- The email must belong to a Buddy Finder account (any case). Answers: 201 ticket, 401 missing or wrong secret, 404 unknown student or event, 409 already claimed.
+- The secret is `NATIVE_WEBHOOK_SECRET` (in `.env` locally, a GitHub secret in CI). If it isn't set, the webhook answers 401 to everyone.
+- `GET /api/me/tickets` returns the logged-in user's tickets, soonest event first:
+
+```json
+[{ "id": 41, "claimed_at": "2026-12-08T16:05:00+00:00",
+   "event": { "id": 1, "title": "Winter Social", "venue": "Students' Union, Mile End", "starts_at": "2026-12-09T19:00:00+00:00" } }]
+```
+
 ## Error format
 
 Every error, from every endpoint, has the same shape:

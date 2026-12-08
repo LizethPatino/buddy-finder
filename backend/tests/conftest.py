@@ -81,6 +81,7 @@ def app(db_urls, connect):
         "SQLALCHEMY_DATABASE_URI": db_urls["bf_app"],
         "SQLALCHEMY_BINDS": {"analytics": db_urls["bf_analytics"]},  # never the one from .env
         "JWT_SECRET_KEY": "test-secret-at-least-32-bytes-long!!",
+        "NATIVE_WEBHOOK_SECRET": "test-native-secret",
     })
 
 

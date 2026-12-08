@@ -14,7 +14,7 @@ import GroupCard from '../components/GroupCard';
 
 import { ApiError } from '../api/apiClient';
 import { getEventById, toBuddyEvent } from '../api/eventsApi';
-import { getMyGroups, leaveGroup, optIn } from '../api/matchingApi';
+import { getMyGroups, getMyTickets, leaveGroup, optIn } from '../api/matchingApi';
 import { useAuth } from '../auth/AuthContext';
 import { useApiResource } from '../hooks/useApiResource';
 import { mockInterests } from '../data/mockInterests';
@@ -29,17 +29,19 @@ interface EventDetailsContentProps {
   event: BuddyEvent;
   details: EventResponse;
   initialGroup: Group | null;
+  hasTicket: boolean;
   token: string;
 }
 
 /**
  * Displays event information and the matching panel.
- * The API checks the ticket: without one, joining answers 403.
+ * Without a ticket the student is told straight away (the API also refuses with a 403).
  */
 function EventDetailsContent({
   event,
   details,
   initialGroup,
+  hasTicket,
   token,
 }: EventDetailsContentProps) {
 
@@ -129,9 +131,17 @@ function EventDetailsContent({
 
         <div className="event-detail-header">
 
-          {group && (
+          {group ? (
             <span className="event-ticket-status ticket-claimed">
               In a buddy group
+            </span>
+          ) : hasTicket ? (
+            <span className="event-ticket-status ticket-claimed">
+              Ticket claimed
+            </span>
+          ) : (
+            <span className="event-ticket-status ticket-required">
+              No ticket yet
             </span>
           )}
 
@@ -208,14 +218,23 @@ function EventDetailsContent({
 
               <p className="matching-description">
                 Select the interests that best describe you.
-                You need a ticket for this event to join.
               </p>
+
+              {!hasTicket && (
+                <div className="ticket-notice" role="status">
+                  <h3>You need a ticket first</h3>
+                  <p>
+                    Claim a ticket for this event on the Students' Union
+                    website, then come back here to find your group.
+                  </p>
+                </div>
+              )}
 
               <InterestSelector
                 interests={mockInterests}
                 selectedInterestIds={selectedInterestIds}
                 onToggle={handleToggleInterest}
-                disabled={busy}
+                disabled={busy || !hasTicket}
               />
 
             </div>
@@ -231,7 +250,7 @@ function EventDetailsContent({
                 {busy ? 'Finding your group...' : 'Find my group'}
               </button>
 
-              {selectedInterestIds.length === 0 && (
+              {hasTicket && selectedInterestIds.length === 0 && (
                 <p className="matching-hint">
                   Select at least one interest to continue.
                 </p>
@@ -296,15 +315,17 @@ function EventDetailsLoader({
 
   const loadEvent = useCallback(
     async (signal: AbortSignal) => {
-      const [response, groups] = await Promise.all([
+      const [response, groups, tickets] = await Promise.all([
         getEventById(eventId, signal),
         getMyGroups(token, signal),
+        getMyTickets(token, signal),
       ]);
 
       return {
         event: toBuddyEvent(response),
         details: response,
         group: groups.find((group) => group.event.id === eventId) ?? null,
+        hasTicket: tickets.some((ticket) => ticket.event.id === eventId),
       };
     },
     [eventId, token]
@@ -361,6 +382,7 @@ function EventDetailsLoader({
       event={state.data.event}
       details={state.data.details}
       initialGroup={state.data.group}
+      hasTicket={state.data.hasTicket}
       token={token}
     />
   );

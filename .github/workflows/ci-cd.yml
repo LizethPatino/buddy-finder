@@ -90,11 +90,13 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ANALYTICS_DATABASE_URL: ${{ secrets.ANALYTICS_DATABASE_URL }}
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          NATIVE_WEBHOOK_SECRET: ${{ secrets.NATIVE_WEBHOOK_SECRET }}
         run: |
           kubectl create secret generic backend-secrets \
             --from-literal=DATABASE_URL="$DATABASE_URL" \
             --from-literal=ANALYTICS_DATABASE_URL="$ANALYTICS_DATABASE_URL" \
             --from-literal=JWT_SECRET_KEY="$JWT_SECRET_KEY" \
+            --from-literal=NATIVE_WEBHOOK_SECRET="$NATIVE_WEBHOOK_SECRET" \
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy with helm
