@@ -26,7 +26,7 @@ class Interests(MethodView):
 
 @blp.route("/events/<int:event_id>/optin")
 class OptInToEvent(MethodView):
-    """POST /api/events/{id}/optin"""
+    """POST and DELETE /api/events/{id}/optin"""
 
     @role_required("student")
     @blp.login_required_docs()
@@ -44,6 +44,18 @@ class OptInToEvent(MethodView):
             abort(403, error="no_ticket", message="You need a ticket for this event to join Buddy Finder.")
         except matching.AlreadyOptedIn:
             abort(409, error="already_joined", message="You already joined Buddy Finder for this event.")
+
+        
+    @role_required("student")
+    @blp.login_required_docs()
+    @blp.not_found_docs()
+    @blp.response(204)
+    def delete(self, event_id):
+        """Leave Buddy Finder for an event. A group left with nobody in it is removed."""
+        try:
+            matching.leave(int(get_jwt_identity()), event_id)
+        except matching.NotOptedIn:
+            abort(404, error="not_found", message="You haven't joined Buddy Finder for this event.")    
 
 
 @blp.route("/me/groups")

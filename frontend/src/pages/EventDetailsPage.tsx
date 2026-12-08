@@ -14,7 +14,7 @@ import GroupCard from '../components/GroupCard';
 
 import { ApiError } from '../api/apiClient';
 import { getEventById, toBuddyEvent } from '../api/eventsApi';
-import { getMyGroups, optIn } from '../api/matchingApi';
+import { getMyGroups, leaveGroup, optIn } from '../api/matchingApi';
 import { useAuth } from '../auth/AuthContext';
 import { useApiResource } from '../hooks/useApiResource';
 import { mockInterests } from '../data/mockInterests';
@@ -88,6 +88,32 @@ function EventDetailsContent({
     }
   }
 
+    /**
+   * Leaves the group, so the student can pick interests and join again.
+   */
+  async function handleLeaveGroup() {
+    if (busy || !window.confirm('Leave this group? You can join again later.')) {
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+
+    try {
+      await leaveGroup(details.id, token);
+      setGroup(null);
+      setSelectedInterestIds([]);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        invalidate(token);
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Could not leave the group.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="main-container">
 
@@ -153,9 +179,22 @@ function EventDetailsContent({
           /* Already matched: show the group */
           <div className="matching-actions">
             <GroupCard group={group} />
-            <Link to="/groups" className="matching-secondary-button">
-              See all my groups
-            </Link>
+              <Link to="/groups" className="matching-secondary-button">
+                See all my groups
+              </Link>
+              <button
+                type="button"
+                className="matching-withdraw-button"
+                disabled={busy}
+                onClick={() => void handleLeaveGroup()}
+              >
+                {busy ? 'Leaving...' : 'Leave group'}
+              </button>
+              {error && (
+                <p className="matching-hint" role="alert">
+                  {error}
+                </p>
+              )}
           </div>
 
         ) : (
