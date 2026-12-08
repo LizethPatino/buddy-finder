@@ -85,3 +85,34 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
+.staff-statistic-alert {
+  background: #fdf0d5;
+  border-color: #f2d59b;
+}
+.staff-statistic-alert dd {
+  color: #8a5a00;
+}
+.staff-statistic-rate {
+  background: var(--color-primary-light);
+  border-color: transparent;
+}
+.staff-statistics-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.staff-statistics-details[open] summary {
+  margin-bottom: 10px;
+}
+/* Phones: two cards per row instead of one long column */
+@media (max-width: 560px) {
+  .staff-statistics-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .staff-statistic {
+    padding: 12px;
+  }
+  .staff-statistic dd {
+    font-size: 24px;
+  }
+}

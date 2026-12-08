@@ -1,6 +1,6 @@
 /**
  * Authentication interface for the Buddy Finder application.
- * Supports sign-in and account registration.
+ * Supports student sign-in, staff sign-in (/staff/login) and student registration.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -13,13 +13,13 @@ import BlurText from '../components/reactbits/BlurText';
 import './AuthPage.css';
 
 interface AuthPageProps {
-  mode: 'login' | 'register';
+  mode: 'login' | 'register' | 'staff';
 }
 
 /**
  * Displays Buddy Finder branding and introductory content.
  */
-function AuthHero() {
+function AuthHero({ staff }: { staff: boolean }) {
   return (
     <section className="auth-hero">
 
@@ -43,12 +43,17 @@ function AuthHero() {
         </div>
 
         <h1>
-          <BlurText text="Going to an event alone? Find your people first." delay={80} />
+          {staff ? (
+            <BlurText key="staff" text="Run events nobody has to attend alone." delay={80} />
+          ) : (
+            <BlurText key="student" text="Going to an event alone? Find your people first." delay={80} />
+          )}
         </h1>
 
         <p>
-          Join a small group of students going to the
-          same event, with the same interests.
+          {staff
+            ? 'Create and update events, and see how many students are claiming tickets and finding buddies.'
+            : 'Join a small group of students going to the same event, with the same interests.'}
         </p>
 
       </div>
@@ -63,6 +68,7 @@ function AuthHero() {
 function AuthPage({ mode }: AuthPageProps) {
 
   const isRegister = mode === 'register';
+  const isStaff = mode === 'staff';
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -70,6 +76,8 @@ function AuthPage({ mode }: AuthPageProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  // Set when someone signs in on the other role's page, to link them to the right one
+  const [wrongPage, setWrongPage] = useState<'staff' | 'student' | null>(null);
 
   const navigate = useNavigate();
   const { signIn } = useAuth();
@@ -86,6 +94,7 @@ function AuthPage({ mode }: AuthPageProps) {
     event.preventDefault();
     if (request.current) return;
     setError('');
+    setWrongPage(null);
     const name = fullName.trim();
     if (isRegister && (!name || name.length > 100)) { setError('Enter a name of 1–100 characters.'); return; }
     if (isRegister && password !== confirmPassword) { setError('Passwords do not match.'); return; }
@@ -102,7 +111,17 @@ function AuthPage({ mode }: AuthPageProps) {
         if (!controller.signal.aborted) navigate('/login', { replace: true, state: { registered: true } });
       } else {
         const response = await login(credentials, controller.signal);
-        if (!controller.signal.aborted) signIn(response);
+        if (controller.signal.aborted) return;
+        // UX only: the API checks the role on every staff request anyway
+        const isStaffAccount = response.user.role === 'staff';
+        if (isStaffAccount !== isStaff) {
+          setWrongPage(isStaffAccount ? 'staff' : 'student');
+          setError(isStaffAccount
+            ? 'This is a staff account. Please use the staff sign-in.'
+            : 'This sign-in is for Students\' Union staff. Students sign in on the student page.');
+          return;
+        }
+        signIn(response);
       }
     } catch (cause) {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Authentication failed.');
@@ -115,7 +134,7 @@ function AuthPage({ mode }: AuthPageProps) {
   return (
     <main className="auth-page">
 
-      <AuthHero />
+      <AuthHero staff={isStaff} />
 
       <section
         className="auth-form-panel"
@@ -125,13 +144,15 @@ function AuthPage({ mode }: AuthPageProps) {
         <div className="auth-form-container">
 
           <h2 id="auth-heading">
-            {isRegister ? 'Create your account' : 'Sign in'}
+            {isRegister ? 'Create your account' : isStaff ? 'Staff sign in' : 'Sign in'}
           </h2>
 
           <p className="auth-subtitle">
             {isRegister
               ? 'Meet your new buddies at QMUL.'
-              : 'Welcome back to Buddy Finder.'}
+              : isStaff
+                ? 'For Students\' Union staff who manage events.'
+                : 'Welcome back to Buddy Finder.'}
           </p>
 
           {!isRegister && location.state?.registered === true && (
@@ -167,13 +188,13 @@ function AuthPage({ mode }: AuthPageProps) {
             {/* Email */}
             <div className="auth-field">
               <label htmlFor="email">
-                QMUL email
+                {isStaff ? 'Staff email' : 'QMUL email'}
               </label>
 
               <input
                 id="email"
                 type="email"
-                placeholder="you@qmul.ac.uk"
+                placeholder={isStaff ? 'you@qmsu.org' : 'you@qmul.ac.uk'}
                 autoComplete="email"
                 value={email}
                 onChange={(event) =>
@@ -245,6 +266,14 @@ function AuthPage({ mode }: AuthPageProps) {
             {error && (
               <p className="auth-error" role="alert">
                 {error}
+                {wrongPage && (
+                  <>
+                    {' '}
+                    <Link to={wrongPage === 'staff' ? '/staff/login' : '/login'}>
+                      {wrongPage === 'staff' ? 'Go to staff sign-in' : 'Go to student sign-in'}
+                    </Link>
+                  </>
+                )}
               </p>
             )}
 
@@ -259,21 +288,34 @@ function AuthPage({ mode }: AuthPageProps) {
 
           </form>
 
-          {/* Switch between login and registration */}
-          <p className="auth-switch">
-            {isRegister
-              ? 'Already registered? '
-              : 'New here? '}
-
-            <Link to={isRegister ? '/login' : '/register'}>
+          {/* Switch between login and registration, or between staff and student sign-in */}
+          {isStaff ? (
+            <p className="auth-switch">
+              Not staff? <Link to="/login">Student sign-in</Link>
+            </p>
+          ) : (
+            <p className="auth-switch">
               {isRegister
-                ? 'Sign in'
-                : 'Create an account'}
-            </Link>
-          </p>
+                ? 'Already registered? '
+                : 'New here? '}
+
+              <Link to={isRegister ? '/login' : '/register'}>
+                {isRegister
+                  ? 'Sign in'
+                  : 'Create an account'}
+              </Link>
+            </p>
+          )}
 
           <p className="auth-footer">
-            Made for the QMUL student community.
+            {isStaff ? (
+              'Staff accounts are set up by the Buddy Finder team.'
+            ) : (
+              <>
+                Made for the QMUL student community.
+                {!isRegister && <> Students' Union staff? <Link to="/staff/login">Staff sign-in</Link></>}
+              </>
+            )}
           </p>
 
         </div>
