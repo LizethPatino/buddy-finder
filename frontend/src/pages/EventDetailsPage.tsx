@@ -14,10 +14,9 @@ import GroupCard from '../components/GroupCard';
 
 import { ApiError } from '../api/apiClient';
 import { getEventById, toBuddyEvent } from '../api/eventsApi';
-import { getMyGroups, leaveGroup, optIn } from '../api/matchingApi';
+import { getInterests, getMyGroups, leaveGroup, optIn } from '../api/matchingApi';
 import { useAuth } from '../auth/AuthContext';
 import { useApiResource } from '../hooks/useApiResource';
-import { mockInterests } from '../data/mockInterests';
 
 import type { BuddyEvent } from '../types/event';
 import type { EventResponse } from '../types/eventApi';
@@ -49,7 +48,11 @@ function EventDetailsContent({
     useState<string[]>([]);
 
   const [group, setGroup] = useState<Group | null>(initialGroup);
-  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<'join' | 'leave' | 'refresh' | null>(null);
+  const busy = action !== null;
+  const { state: interestsState, retry: retryInterests } = useApiResource(getInterests);
+  const availableInterests = interestsState.status === 'success' ? interestsState.data : [];
+  const validSelection = selectedInterestIds.filter((id) => availableInterests.some((interest) => interest.id === id));
   const [error, setError] = useState('');
 
   /**
@@ -63,54 +66,77 @@ function EventDetailsContent({
     );
   }
 
-  /**
-   * Sends the chosen interests and shows the group the API puts the student in.
-   */
+  /** Synchronises the local group with the server without repeating a write. */
+  async function reloadGroup() {
+    const groups = await getMyGroups(token);
+    const current = groups.find((item) => item.event.id === details.id) ?? null;
+    setGroup(current);
+    return current;
+  }
+
+  function reportError(cause: unknown, fallback: string) {
+    if (cause instanceof ApiError && cause.status === 401) invalidate(token);
+    else setError(cause instanceof Error ? cause.message : fallback);
+  }
+
+  /** Sends the chosen interests and restores an existing group on a conflict. */
   async function handleFindGroup() {
-    if (busy || selectedInterestIds.length === 0) {
-      return;
-    }
-
-    setBusy(true);
+    if (busy || interestsState.status !== 'success' || validSelection.length === 0) return;
+    setAction('join');
     setError('');
-
     try {
-      setGroup(await optIn(details.id, selectedInterestIds, token));
+      setGroup(await optIn(details.id, validSelection, token));
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 401) {
-        invalidate(token);
+      if (cause instanceof ApiError && cause.status === 409) {
+        try {
+          if (!(await reloadGroup())) reportError(cause, 'Could not find your existing group.');
+        } catch (refreshError) {
+          reportError(refreshError, 'Could not refresh your group.');
+        }
       } else {
-        // 403 no ticket, 409 already joined: the API message says what happened
-        setError(cause instanceof Error ? cause.message : 'Could not join Buddy Finder.');
+        reportError(cause, 'Could not join Buddy Finder.');
       }
     } finally {
-      setBusy(false);
+      setAction(null);
     }
   }
 
-    /**
-   * Leaves the group, so the student can pick interests and join again.
-   */
+  /** Leaves the group after confirmation; the ticket is retained by the server. */
   async function handleLeaveGroup() {
-    if (busy || !window.confirm('Leave this group? You can join again later.')) {
-      return;
-    }
-
-    setBusy(true);
+    if (busy || !window.confirm('Leave this group? You can join again later.')) return;
+    setAction('leave');
     setError('');
-
     try {
       await leaveGroup(details.id, token);
       setGroup(null);
       setSelectedInterestIds([]);
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 401) {
-        invalidate(token);
+      if (cause instanceof ApiError && cause.status === 404) {
+        try {
+          if (await reloadGroup()) reportError(cause, 'Could not leave the group.');
+          else setSelectedInterestIds([]);
+        } catch (refreshError) {
+          reportError(refreshError, 'Could not refresh your group.');
+        }
       } else {
-        setError(cause instanceof Error ? cause.message : 'Could not leave the group.');
+        reportError(cause, 'Could not leave the group.');
       }
     } finally {
-      setBusy(false);
+      setAction(null);
+    }
+  }
+
+  /** Refreshes group readiness and members on demand. */
+  async function handleRefreshGroup() {
+    if (busy) return;
+    setAction('refresh');
+    setError('');
+    try {
+      if (!(await reloadGroup())) setSelectedInterestIds([]);
+    } catch (cause) {
+      reportError(cause, 'Could not refresh the group.');
+    } finally {
+      setAction(null);
     }
   }
 
@@ -179,22 +205,14 @@ function EventDetailsContent({
           /* Already matched: show the group */
           <div className="matching-actions">
             <GroupCard group={group} />
-              <Link to="/groups" className="matching-secondary-button">
-                See all my groups
-              </Link>
-              <button
-                type="button"
-                className="matching-withdraw-button"
-                disabled={busy}
-                onClick={() => void handleLeaveGroup()}
-              >
-                {busy ? 'Leaving...' : 'Leave group'}
-              </button>
-              {error && (
-                <p className="matching-hint" role="alert">
-                  {error}
-                </p>
-              )}
+            <button type="button" className="matching-secondary-button" disabled={busy} onClick={() => void handleRefreshGroup()}>
+              {action === 'refresh' ? 'Refreshing...' : 'Refresh group'}
+            </button>
+            <Link to="/groups" className="matching-secondary-button">See all my groups</Link>
+            <button type="button" className="matching-withdraw-button" disabled={busy} onClick={() => void handleLeaveGroup()}>
+              {action === 'leave' ? 'Leaving...' : 'Leave group'}
+            </button>
+            {error && <p className="matching-hint" role="alert">{error}</p>}
           </div>
 
         ) : (
@@ -211,12 +229,15 @@ function EventDetailsContent({
                 You need a ticket for this event to join.
               </p>
 
-              <InterestSelector
-                interests={mockInterests}
-                selectedInterestIds={selectedInterestIds}
-                onToggle={handleToggleInterest}
-                disabled={busy}
-              />
+              {interestsState.status === 'loading' ? (
+                <ApiStatus status="loading" message="Loading interests..." />
+              ) : interestsState.status === 'error' ? (
+                <ApiStatus status="error" message={interestsState.error.message} onRetry={retryInterests} />
+              ) : availableInterests.length === 0 ? (
+                <ApiStatus status="empty" message="No interests are available right now." />
+              ) : (
+                <InterestSelector interests={availableInterests} selectedInterestIds={validSelection} onToggle={handleToggleInterest} disabled={busy} />
+              )}
 
             </div>
 
@@ -225,13 +246,13 @@ function EventDetailsContent({
               <button
                 type="button"
                 className="matching-primary-button"
-                disabled={busy || selectedInterestIds.length === 0}
+                disabled={busy || interestsState.status !== 'success' || validSelection.length === 0}
                 onClick={() => void handleFindGroup()}
               >
-                {busy ? 'Finding your group...' : 'Find my group'}
+                {action === 'join' ? 'Finding your group...' : 'Find my group'}
               </button>
 
-              {selectedInterestIds.length === 0 && (
+              {interestsState.status === 'success' && availableInterests.length > 0 && validSelection.length === 0 && (
                 <p className="matching-hint">
                   Select at least one interest to continue.
                 </p>
@@ -294,20 +315,25 @@ function EventDetailsLoader({
   token: string;
 }) {
 
+  const { invalidate } = useAuth();
   const loadEvent = useCallback(
     async (signal: AbortSignal) => {
-      const [response, groups] = await Promise.all([
-        getEventById(eventId, signal),
-        getMyGroups(token, signal),
-      ]);
-
-      return {
-        event: toBuddyEvent(response),
-        details: response,
-        group: groups.find((group) => group.event.id === eventId) ?? null,
-      };
+      try {
+        const [response, groups] = await Promise.all([
+          getEventById(eventId, signal),
+          getMyGroups(token, signal),
+        ]);
+        return {
+          event: toBuddyEvent(response),
+          details: response,
+          group: groups.find((group) => group.event.id === eventId) ?? null,
+        };
+      } catch (cause) {
+        if (!signal.aborted && cause instanceof ApiError && cause.status === 401) invalidate(token);
+        throw cause;
+      }
     },
-    [eventId, token]
+    [eventId, token, invalidate]
   );
 
   const { state, retry } = useApiResource(loadEvent);
@@ -402,7 +428,7 @@ function EventDetailsPage() {
 
   return (
     <EventDetailsLoader
-      key={numericId}
+      key={`${numericId}-${state.session.token}`}
       eventId={numericId}
       token={state.session.token}
     />
