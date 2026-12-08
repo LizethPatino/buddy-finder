@@ -4,7 +4,7 @@
 
 import { apiRequest } from './apiClient.ts';
 
-import type { Group } from '../types/matching';
+import type { Group, Ticket } from '../types/matching';
 
 /**
  * Joins Buddy Finder for an event and returns the group straight away.
@@ -32,6 +32,16 @@ export function getMyGroups(
   signal?: AbortSignal
 ): Promise<Group[]> {
   return apiRequest<Group[]>('/me/groups', { token, signal });
+}
+
+/**
+ * Retrieves the logged-in user's tickets, soonest event first.
+ */
+export function getMyTickets(
+  token: string,
+  signal?: AbortSignal
+): Promise<Ticket[]> {
+  return apiRequest<Ticket[]>('/me/tickets', { token, signal });
 }
 
 /**
