@@ -78,7 +78,7 @@ function Navbar() {
 
           {/* Profile */}
           <NavLink
-            to="/profile"
+            to={staff ? "/staff/profile" : "/profile"}
             className={({ isActive }) =>
               isActive ? 'nav-item nav-item-active' : 'nav-item'
             }

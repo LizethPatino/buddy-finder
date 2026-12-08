@@ -22,15 +22,15 @@ function SessionGate() {
   if (state.status === 'error') return <main className="main-container"><ApiStatus status="error" message={state.message} onRetry={retry} /><button className="secondary-button" onClick={signOut}>Sign in again</button></main>;
   return <Outlet />;
 }
-/** Redirect authenticated users away from the public login form. */
-function PublicAuth({ mode }: { mode: 'login' | 'register' }) {
+/** Redirect authenticated users away from the public login forms. */
+function PublicAuth({ mode }: { mode: 'login' | 'register' | 'staff' }) {
   const { state } = useAuth();
   return state.status === 'authenticated' ? <Navigate to={home(state.session.user.role)} replace /> : <AuthPage key={mode} mode={mode} />;
 }
 /** Enforce role-specific navigation; the API independently verifies JWT roles. */
 function ProtectedLayout({ role }: { role?: UserRole }) {
   const { state } = useAuth();
-  if (state.status !== 'authenticated') return <Navigate to="/login" replace />;
+  if (state.status !== 'authenticated') return <Navigate to={role === 'staff' ? '/staff/login' : '/login'} replace />;
   if (role && state.session.user.role !== role) return <Navigate to={home(state.session.user.role)} replace />;
   return <><Navbar /><Outlet /></>;
 }
@@ -44,15 +44,18 @@ export default function App() {
     <Route index element={<Home />} />
     <Route path="login" element={<PublicAuth mode="login" />} />
     <Route path="register" element={<PublicAuth mode="register" />} />
+    <Route path="staff/login" element={<PublicAuth mode="staff" />} />
     <Route element={<ProtectedLayout role="student" />}>
       <Route path="events" element={<EventsPage />} />
       <Route path="events/:eventId" element={<EventDetailsPage />} />
       <Route path="groups" element={<MyGroupsPage />} />
     </Route>
     <Route element={<ProtectedLayout role="staff" />}>
+      <Route path="staff" element={<Navigate to="/staff/events" replace />} />
       <Route path="staff/events" element={<StaffEventsPage />} />
+      <Route path="staff/profile" element={<ProfilePage />} />
     </Route>
-    <Route element={<ProtectedLayout />}><Route path="profile" element={<ProfilePage />} /></Route>
+    <Route element={<ProtectedLayout role="student" />}><Route path="profile" element={<ProfilePage />} /></Route>
     <Route path="*" element={<Home />} />
   </Route></Routes></AuthProvider>;
 }

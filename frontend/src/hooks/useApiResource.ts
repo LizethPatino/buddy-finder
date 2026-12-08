@@ -10,7 +10,7 @@ import { ApiError } from '../api/apiClient';
 /**
  * Represents the possible states of an API request.
  */
-type ApiState<T> =
+export type ApiState<T> =
   | { status: 'loading' }
   | { status: 'success'; data: T }
   | { status: 'error'; error: ApiError };
