@@ -10,3 +10,9 @@ variable "region" {
   type        = string
   default     = "europe-west2"
 }
+
+variable "github_repo" {
+  description = "Only this repo can deploy from github actions"
+  type        = string
+  default     = "LizethPatino/buddy-finder"
+}

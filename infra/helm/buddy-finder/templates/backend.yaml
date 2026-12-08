@@ -20,6 +20,10 @@ spec:
             - containerPort: 8080
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
+          # database urls and jwt key, the secret is made with kubectl and never stored in git
+          envFrom:
+            - secretRef:
+                name: backend-secrets
           # do not send traffic until the app answers
           readinessProbe:
             httpGet:
