@@ -1,7 +1,7 @@
 
 /**
- * Displays event details and allows eligible students
- * to submit interests for buddy group matching.
+ * Displays event details and lets students join Buddy Finder:
+ * pick interests and get matched into a small group straight away.
  */
 
 import { useCallback, useState } from 'react';
@@ -10,108 +10,82 @@ import { Link, useParams } from 'react-router';
 import InterestSelector from '../components/InterestSelector';
 import ApiStatus from '../components/ApiStatus';
 import EventInformation from '../components/EventInformation';
+import GroupCard from '../components/GroupCard';
 
+import { ApiError } from '../api/apiClient';
 import { getEventById, toBuddyEvent } from '../api/eventsApi';
+import { getMyGroups, optIn } from '../api/matchingApi';
+import { useAuth } from '../auth/AuthContext';
 import { useApiResource } from '../hooks/useApiResource';
 import { mockInterests } from '../data/mockInterests';
 
 import type { BuddyEvent } from '../types/event';
 import type { EventResponse } from '../types/eventApi';
-import type { OptInRequest } from '../types/interest';
+import type { Group } from '../types/matching';
 
 import './EventDetailsPage.css';
 
 interface EventDetailsContentProps {
   event: BuddyEvent;
   details: EventResponse;
-  hasTicket: boolean;
+  initialGroup: Group | null;
+  token: string;
 }
 
 /**
- * Displays event information and the matching interface.
- * Matching remains disabled until API integration is complete.
+ * Displays event information and the matching panel.
+ * The API checks the ticket: without one, joining answers 403.
  */
 function EventDetailsContent({
   event,
   details,
-  hasTicket,
+  initialGroup,
+  token,
 }: EventDetailsContentProps) {
+
+  const { invalidate } = useAuth();
 
   const [selectedInterestIds, setSelectedInterestIds] =
     useState<string[]>([]);
 
-  const [submittedRequest, setSubmittedRequest] =
-    useState<OptInRequest | null>(null);
-
-  const [isEditing, setIsEditing] = useState(false);
-
-  const isSubmitted =
-    submittedRequest !== null && !isEditing;
+  const [group, setGroup] = useState<Group | null>(initialGroup);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   /**
    * Adds or removes an interest identifier.
    */
   function handleToggleInterest(interestId: string) {
-    setSelectedInterestIds((previous) => {
-
-      if (previous.includes(interestId)) {
-        return previous.filter(
-          (id) => id !== interestId
-        );
-      }
-
-      return [...previous, interestId];
-    });
+    setSelectedInterestIds((previous) =>
+      previous.includes(interestId)
+        ? previous.filter((id) => id !== interestId)
+        : [...previous, interestId]
+    );
   }
 
   /**
-   * Constructs an opt-in request payload.
-   * Backend submission will be connected later.
+   * Sends the chosen interests and shows the group the API puts the student in.
    */
-  function handleFindGroup() {
-
-    if (!hasTicket || selectedInterestIds.length === 0) {
+  async function handleFindGroup() {
+    if (busy || selectedInterestIds.length === 0) {
       return;
     }
 
-    const payload: OptInRequest = {
-      interests: [...selectedInterestIds],
-    };
+    setBusy(true);
+    setError('');
 
-    // Temporary UI demonstration.
-    // No HTTP request is sent.
-    setSubmittedRequest(payload);
-    setIsEditing(false);
-  }
-
-  /**
-   * Allows the student to edit previously submitted interests.
-   */
-  function handleEditInterests() {
-    setIsEditing(true);
-  }
-
-  /**
-   * Restores the previous submitted preferences.
-   */
-  function handleCancelEdit() {
-    if (submittedRequest) {
-      setSelectedInterestIds([
-        ...submittedRequest.interests,
-      ]);
+    try {
+      setGroup(await optIn(details.id, selectedInterestIds, token));
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        invalidate(token);
+      } else {
+        // 403 no ticket, 409 already joined: the API message says what happened
+        setError(cause instanceof Error ? cause.message : 'Could not join Buddy Finder.');
+      }
+    } finally {
+      setBusy(false);
     }
-
-    setIsEditing(false);
-  }
-
-  /**
-   * Clears the demonstration opt-in state.
-   * Will eventually call the DELETE opt-in endpoint.
-   */
-  function handleWithdraw() {
-    setSubmittedRequest(null);
-    setSelectedInterestIds([]);
-    setIsEditing(false);
   }
 
   return (
@@ -129,17 +103,11 @@ function EventDetailsContent({
 
         <div className="event-detail-header">
 
-          <span
-            className={
-              hasTicket
-                ? 'event-ticket-status ticket-claimed'
-                : 'event-ticket-status ticket-required'
-            }
-          >
-            {hasTicket
-              ? 'Ticket claimed'
-              : 'Ticket status not verified'}
-          </span>
+          {group && (
+            <span className="event-ticket-status ticket-claimed">
+              In a buddy group
+            </span>
+          )}
 
           <h2>{event.title}</h2>
 
@@ -180,27 +148,19 @@ function EventDetailsContent({
 
         </div>
 
-        {!hasTicket ? (
+        {group ? (
 
-          /* Ticket ownership has not been verified */
-          <div className="ticket-notice">
-              <h3>Matching temporarily unavailable</h3>
-
-              <p>
-                A claimed ticket is required before joining
-                a buddy group.
-              </p>
-
-              <p className="matching-demo-notice">
-                Event information is loaded from the API.
-                Ticket verification and matching integration
-                are pending.
-              </p>
-            </div>
+          /* Already matched: show the group */
+          <div className="matching-actions">
+            <GroupCard group={group} />
+            <Link to="/groups" className="matching-secondary-button">
+              See all my groups
+            </Link>
+          </div>
 
         ) : (
 
-          /* Student with a claimed ticket */
+          /* Not matched yet: pick interests */
           <>
 
             <div className="matching-interests">
@@ -209,104 +169,39 @@ function EventDetailsContent({
 
               <p className="matching-description">
                 Select the interests that best describe you.
+                You need a ticket for this event to join.
               </p>
 
               <InterestSelector
                 interests={mockInterests}
                 selectedInterestIds={selectedInterestIds}
                 onToggle={handleToggleInterest}
-                disabled={isSubmitted}
+                disabled={busy}
               />
 
             </div>
 
             <div className="matching-actions">
 
-              {!isSubmitted ? (
+              <button
+                type="button"
+                className="matching-primary-button"
+                disabled={busy || selectedInterestIds.length === 0}
+                onClick={() => void handleFindGroup()}
+              >
+                {busy ? 'Finding your group...' : 'Find my group'}
+              </button>
 
-                <>
+              {selectedInterestIds.length === 0 && (
+                <p className="matching-hint">
+                  Select at least one interest to continue.
+                </p>
+              )}
 
-                  <button
-                    type="button"
-                    className="matching-primary-button"
-                    disabled={selectedInterestIds.length === 0}
-                    onClick={handleFindGroup}
-                  >
-                    {isEditing
-                      ? 'Save interests'
-                      : 'Find my group'}
-                  </button>
-
-                  {selectedInterestIds.length === 0 && (
-                    <p className="matching-hint">
-                      Select at least one interest to continue.
-                    </p>
-                  )}
-
-                  {isEditing && (
-                    <button
-                      type="button"
-                      className="matching-secondary-button"
-                      onClick={handleCancelEdit}
-                    >
-                      Cancel editing
-                    </button>
-                  )}
-
-                </>
-
-              ) : (
-
-                <>
-
-                  <div
-                    className="matching-feedback"
-                    role="status"
-                  >
-
-                    <h3>
-                      Preferences submitted — demo
-                    </h3>
-
-                    <p>
-                      Selected interests:
-                      {' '}
-                      {mockInterests
-                        .filter((interest) =>
-                          submittedRequest?.interests.includes(
-                            interest.id
-                          )
-                        )
-                        .map((interest) => interest.label)
-                        .join(', ')}
-                    </p>
-
-                    <p>
-                      No real group has been created.
-                      Matching will become available
-                      after backend integration.
-                    </p>
-
-                  </div>
-
-                  <button
-                    type="button"
-                    className="matching-secondary-button"
-                    onClick={handleEditInterests}
-                  >
-                    Edit interests
-                  </button>
-
-                  <button
-                    type="button"
-                    className="matching-withdraw-button"
-                    onClick={handleWithdraw}
-                  >
-                    Withdraw preferences
-                  </button>
-
-                </>
-
+              {error && (
+                <p className="matching-hint" role="alert">
+                  {error}
+                </p>
               )}
 
             </div>
@@ -332,16 +227,11 @@ function EventDetailsContent({
           </svg>
 
           <p>
-            Buddy Finder is designed to keep your
-            personal contact information private.
+            Your group sees only your first name and interests,
+            never your email.
           </p>
 
         </div>
-
-        <p className="matching-demo-notice">
-          Ticket verification and buddy matching
-          are not available yet.
-        </p>
 
       </section>
 
@@ -359,23 +249,26 @@ function EventDetailsContent({
  */
 function EventDetailsLoader({
   eventId,
+  token,
 }: {
   eventId: number;
+  token: string;
 }) {
 
   const loadEvent = useCallback(
     async (signal: AbortSignal) => {
-      const response = await getEventById(
-        eventId,
-        signal
-      );
+      const [response, groups] = await Promise.all([
+        getEventById(eventId, signal),
+        getMyGroups(token, signal),
+      ]);
 
       return {
         event: toBuddyEvent(response),
         details: response,
+        group: groups.find((group) => group.event.id === eventId) ?? null,
       };
     },
-    [eventId]
+    [eventId, token]
   );
 
   const { state, retry } = useApiResource(loadEvent);
@@ -428,7 +321,8 @@ function EventDetailsLoader({
       key={state.data.event.id}
       event={state.data.event}
       details={state.data.details}
-      hasTicket={false}
+      initialGroup={state.data.group}
+      token={token}
     />
   );
 }
@@ -439,6 +333,7 @@ function EventDetailsLoader({
 function EventDetailsPage() {
 
   const { eventId } = useParams();
+  const { state } = useAuth();
 
   const numericId = Number(eventId);
 
@@ -462,10 +357,15 @@ function EventDetailsPage() {
     );
   }
 
+  if (state.status !== 'authenticated') {
+    return null;
+  }
+
   return (
     <EventDetailsLoader
       key={numericId}
       eventId={numericId}
+      token={state.session.token}
     />
   );
 }
