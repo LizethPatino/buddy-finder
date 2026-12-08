@@ -13,10 +13,12 @@ const eventDate = new Intl.DateTimeFormat('en-GB', {
 interface GroupCardProps {
   group: Group;
   showEventLink?: boolean;
+  /** Off on the event page, where the side column already shows it. */
+  showMeetingPoint?: boolean;
 }
 
 /** Shared card for the event details and My Groups pages. */
-function GroupCard({ group, showEventLink = false }: GroupCardProps) {
+function GroupCard({ group, showEventLink = false, showMeetingPoint = true }: GroupCardProps) {
   const memberCount = group.members.length;
   return (
     <article className="buddy-card" aria-label={`Group for ${group.event.title}`}>
@@ -49,10 +51,12 @@ function GroupCard({ group, showEventLink = false }: GroupCardProps) {
           </li>
         ))}
       </ul>
-      <section className="buddy-card-meeting">
-        <h4>Meeting point</h4>
-        <p>{group.event.meeting_point || 'Not announced yet.'}</p>
-      </section>
+      {showMeetingPoint && (
+        <section className="buddy-card-meeting">
+          <h4>Meeting point</h4>
+          <p>{group.event.meeting_point || 'Not announced yet.'}</p>
+        </section>
+      )}
     </article>
   );
 }

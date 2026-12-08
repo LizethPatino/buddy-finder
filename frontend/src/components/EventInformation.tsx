@@ -1,7 +1,7 @@
 
 /**
- * "Plan your night": everything a student needs to get to the event.
- * Shows the two external services where everyone can see them:
+ * "Before you go": the side column of the event page. Where to meet, the map
+ * and the weather. Shows the two external services where everyone can see them:
  * the map location (Nominatim + OpenStreetMap) and the forecast (Open-Meteo).
  * Missing external-service data is handled gracefully.
  */
@@ -9,23 +9,6 @@
 import type { ReactNode } from 'react';
 
 import type { EventResponse } from '../types/eventApi';
-
-/**
- * Accepts only valid HTTP or HTTPS external links.
- */
-function safeExternalUrl(value: string | null): string | null {
-  if (!value) return null;
-
-  try {
-    const url = new URL(value);
-
-    return url.protocol === 'https:' || url.protocol === 'http:'
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Extracts supported weather fields from the API's raw JSON.
@@ -110,11 +93,11 @@ function formatForecastFor(value: string) {
  * A credit line for an external service. Links open in a new tab.
  */
 function Source({ children }: { children: ReactNode }) {
-  return <p className="plan-source">{children}</p>;
+  return <p className="side-source">{children}</p>;
 }
 
 /**
- * Displays the map, the weather, the meeting point and the ticket link.
+ * Displays the meeting point, the map and the weather, one card each.
  */
 export default function EventInformation({
   event,
@@ -124,7 +107,6 @@ export default function EventInformation({
   const weather = readWeather(event.weather);
   const checkedAt = formatCheckedAt(event.weather_updated_at);
   const forecastFor = formatForecastFor(event.starts_at);
-  const ticketUrl = safeExternalUrl(event.native_url);
 
   const latitude = event.latitude;
   const longitude = event.longitude;
@@ -151,100 +133,90 @@ export default function EventInformation({
     : null;
 
   return (
-    <section className="page-panel plan" aria-labelledby="plan-heading">
+    <aside className="event-side" aria-labelledby="before-you-go">
 
-      <h3 id="plan-heading" className="plan-heading">Before you go</h3>
+      <h2 id="before-you-go" className="section-title">Before you go</h2>
 
-      <div className="plan-grid">
+      {/* Where the group meets */}
+      <article className="side-card side-meet">
+        <h3 className="side-label">Meet your group at</h3>
+        <p className="side-meet-place">{event.meeting_point || 'Not announced yet'}</p>
+      </article>
 
-        {/* Map: Nominatim found the coordinates, OpenStreetMap draws the map */}
-        <article className="plan-card plan-map">
-          <h4 className="plan-label">Where it is</h4>
-          <p className="plan-venue">{event.venue}</p>
+      {/* Map: Nominatim found the coordinates, OpenStreetMap draws the map */}
+      <article className="side-card">
+        <h3 className="side-label">Where it is</h3>
+        <p className="side-strong">{event.venue}</p>
 
-          {embedUrl && mapUrl ? (
-            <>
-              <iframe
-                className="plan-map-frame"
-                title={`Map of ${event.venue}`}
-                src={embedUrl}
-                loading="lazy"
-              />
-              <Source>
-                Location by{' '}
-                <a href="https://nominatim.org/" target="_blank" rel="noopener noreferrer">Nominatim</a>
-                {' · Map © '}
-                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
-                {' · '}
-                <a href={mapUrl} target="_blank" rel="noopener noreferrer">Open larger map ↗</a>
-              </Source>
-            </>
-          ) : (
-            <p className="plan-empty">We couldn't place this venue on the map.</p>
-          )}
-        </article>
-
-        {/* Weather from Open-Meteo, for the hour the event starts */}
-        <article className="plan-card plan-weather">
-          <h4 className="plan-label">Weather at the event</h4>
-          {forecastFor && <p className="plan-venue">{forecastFor}</p>}
-
-          {weather ? (
-            <>
-              {weather.temperature !== null && (
-                <p className="plan-temperature">{weather.temperature}°C</p>
-              )}
-
-              {weather.summary && <p className="plan-summary">{weather.summary}</p>}
-
-              {weather.rainChance !== null && (
-                <div className="plan-rain">
-                  <div className="plan-rain-text">
-                    <span>Chance of rain</span>
-                    <strong>{weather.rainChance}%</strong>
-                  </div>
-                  <div
-                    className="plan-rain-bar"
-                    role="meter"
-                    aria-label="Chance of rain"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={weather.rainChance}
-                  >
-                    <span style={{ width: `${weather.rainChance}%` }} />
-                  </div>
-                </div>
-              )}
-
-              <Source>
-                Forecast by{' '}
-                <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
-                {checkedAt && ` · checked ${checkedAt}`}
-              </Source>
-            </>
-          ) : (
-            <p className="plan-empty">
-              The forecast shows up here when the event is less than 16 days away.
-            </p>
-          )}
-        </article>
-
-      </div>
-
-      {/* What the group needs to find each other, and the way to get a ticket */}
-      <div className="plan-meet">
-        <div>
-          <h4 className="plan-label">Meet your group at</h4>
-          <p className="plan-meet-place">{event.meeting_point || 'Not announced yet'}</p>
-        </div>
-
-        {ticketUrl && (
-          <a href={ticketUrl} target="_blank" rel="noopener noreferrer" className="primary-button plan-tickets">
-            Get your ticket ↗
-          </a>
+        {embedUrl && mapUrl ? (
+          <>
+            <iframe
+              className="side-map"
+              title={`Map of ${event.venue}`}
+              src={embedUrl}
+              loading="lazy"
+            />
+            <Source>
+              Location by{' '}
+              <a href="https://nominatim.org/" target="_blank" rel="noopener noreferrer">Nominatim</a>
+              {' · Map © '}
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+              {' · '}
+              <a href={mapUrl} target="_blank" rel="noopener noreferrer">Open larger map ↗</a>
+            </Source>
+          </>
+        ) : (
+          <p className="side-muted">We couldn't place this venue on the map.</p>
         )}
-      </div>
+      </article>
 
-    </section>
+      {/* Weather from Open-Meteo, for the hour the event starts */}
+      <article className="side-card">
+        <h3 className="side-label">Weather at the event</h3>
+
+        {weather ? (
+          <>
+            {forecastFor && <p className="side-strong">{forecastFor}</p>}
+
+            <div className="side-weather">
+              {weather.temperature !== null && (
+                <p className="side-temperature">{weather.temperature}°C</p>
+              )}
+              {weather.summary && <p className="side-summary">{weather.summary}</p>}
+            </div>
+
+            {weather.rainChance !== null && (
+              <div className="side-rain">
+                <div className="side-rain-text">
+                  <span>Chance of rain</span>
+                  <strong>{weather.rainChance}%</strong>
+                </div>
+                <div
+                  className="side-rain-bar"
+                  role="meter"
+                  aria-label="Chance of rain"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={weather.rainChance}
+                >
+                  <span style={{ width: `${weather.rainChance}%` }} />
+                </div>
+              </div>
+            )}
+
+            <Source>
+              Forecast by{' '}
+              <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+              {checkedAt && ` · checked ${checkedAt}`}
+            </Source>
+          </>
+        ) : (
+          <p className="side-muted">
+            The forecast shows up here when the event is less than 16 days away.
+          </p>
+        )}
+      </article>
+
+    </aside>
   );
 }

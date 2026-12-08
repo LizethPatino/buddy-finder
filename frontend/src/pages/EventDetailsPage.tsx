@@ -17,6 +17,7 @@ import { getEventById, toBuddyEvent } from '../api/eventsApi';
 import { getInterests, getMyGroups, getMyTickets, leaveGroup, optIn } from '../api/matchingApi';
 import { useAuth } from '../auth/AuthContext';
 import { useApiResource } from '../hooks/useApiResource';
+import { safeExternalUrl } from '../utils/safeExternalUrl';
 
 import type { BuddyEvent } from '../types/event';
 import type { EventResponse } from '../types/eventApi';
@@ -56,6 +57,7 @@ function EventDetailsContent({
   const availableInterests = interestsState.status === 'success' ? interestsState.data : [];
   const validSelection = selectedInterestIds.filter((id) => availableInterests.some((interest) => interest.id === id));
   const [error, setError] = useState('');
+  const ticketUrl = safeExternalUrl(details.native_url);
 
   /**
    * Adds or removes an interest identifier.
@@ -190,7 +192,8 @@ function EventDetailsContent({
 
       </section>
 
-      <EventInformation event={details} />
+      {/* Two columns on desktop: finding a group first, then what to know before going */}
+      <div className="event-layout">
 
       {/* Matching panel */}
       <section
@@ -200,7 +203,7 @@ function EventDetailsContent({
 
         <div className="matching-intro">
 
-          <h2 id="matching-heading">
+          <h2 id="matching-heading" className="section-title">
             Going alone?
           </h2>
 
@@ -215,20 +218,38 @@ function EventDetailsContent({
 
           /* Already matched: show the group */
           <div className="matching-actions">
-            <GroupCard group={group} />
-            <button type="button" className="matching-secondary-button" disabled={busy} aria-busy={action === 'refresh'} onClick={() => void handleRefreshGroup()}>
-              {action === 'refresh' ? 'Refreshing...' : 'Refresh group'}
-            </button>
-            <Link to="/groups" className="matching-secondary-button">See all my groups</Link>
-            <button type="button" className="matching-withdraw-button" disabled={busy} aria-busy={action === 'leave'} onClick={() => void handleLeaveGroup()}>
-              {action === 'leave' ? 'Leaving...' : 'Leave group'}
+            <GroupCard group={group} showMeetingPoint={false} />
+            <div className="group-actions">
+              <button type="button" className="matching-secondary-button" disabled={busy} aria-busy={action === 'refresh'} onClick={() => void handleRefreshGroup()}>
+                {action === 'refresh' ? 'Refreshing...' : 'Refresh group'}
+              </button>
+              <Link to="/groups" className="matching-secondary-button">See all my groups</Link>
+            </div>
+            <button type="button" className="leave-group-link" disabled={busy} aria-busy={action === 'leave'} onClick={() => void handleLeaveGroup()}>
+              {action === 'leave' ? 'Leaving...' : 'Leave this group'}
             </button>
             {error && <p className="matching-hint" role="alert">{error}</p>}
           </div>
 
+        ) : !hasTicket ? (
+
+          /* No ticket: one clear next step */
+          <div className="ticket-notice" role="status">
+            <h3>You need a ticket first</h3>
+            <p>
+              Get your ticket on the Students' Union website. Once it's yours,
+              come back and refresh this page to find your group.
+            </p>
+            {ticketUrl && (
+              <a href={ticketUrl} target="_blank" rel="noopener noreferrer" className="primary-button ticket-notice-button">
+                Get your ticket ↗
+              </a>
+            )}
+          </div>
+
         ) : (
 
-          /* Not matched yet: pick interests */
+          /* Ticket, no group yet: pick interests */
           <>
 
             <div className="matching-interests">
@@ -239,16 +260,6 @@ function EventDetailsContent({
                 Select the interests that best describe you.
               </p>
 
-              {!hasTicket && (
-                <div className="ticket-notice" role="status">
-                  <h3>You need a ticket first</h3>
-                  <p>
-                    Claim a ticket for this event on the Students' Union website,
-                    then refresh this page to find your group.
-                  </p>
-                </div>
-              )}
-
               {interestsState.status === 'loading' ? (
                 <ApiStatus status="loading" message="Loading interests..." />
               ) : interestsState.status === 'error' ? (
@@ -256,7 +267,7 @@ function EventDetailsContent({
               ) : availableInterests.length === 0 ? (
                 <ApiStatus status="empty" message="No interests are available right now." />
               ) : (
-                <InterestSelector interests={availableInterests} selectedInterestIds={validSelection} onToggle={handleToggleInterest} disabled={busy || !hasTicket} />
+                <InterestSelector interests={availableInterests} selectedInterestIds={validSelection} onToggle={handleToggleInterest} disabled={busy} />
               )}
 
             </div>
@@ -266,14 +277,14 @@ function EventDetailsContent({
               <button
                 type="button"
                 className="matching-primary-button"
-                disabled={busy || !hasTicket || interestsState.status !== 'success' || validSelection.length === 0}
+                disabled={busy || interestsState.status !== 'success' || validSelection.length === 0}
                 aria-busy={action === 'join'}
                 onClick={() => void handleFindGroup()}
               >
                 {action === 'join' ? 'Finding your group...' : 'Find my group'}
               </button>
 
-              {hasTicket && interestsState.status === 'success' && availableInterests.length > 0 && validSelection.length === 0 && (
+              {interestsState.status === 'success' && availableInterests.length > 0 && validSelection.length === 0 && (
                 <p className="matching-hint">
                   Select at least one interest to continue.
                 </p>
@@ -315,6 +326,10 @@ function EventDetailsContent({
         </div>
 
       </section>
+
+      <EventInformation event={details} />
+
+      </div>
 
     </main>
   );
