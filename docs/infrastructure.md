@@ -76,6 +76,12 @@ Both Deployments have health checks. The readiness probe keeps traffic away from
 pod until it answers `/api/health`, which is what makes a rolling deploy invisible
 to users. The liveness probe restarts a pod that has stopped answering.
 
+The liveness probe allows 5 seconds per check and six failures in a row. The
+defaults, one second and three failures, turned out to be too strict: during the
+load test the pods were busy enough that health checks took over a second, and
+Kubernetes restarted pods that were slow rather than broken, exactly when the load
+was highest.
+
 Render the chart without touching the cluster:
 
 ```bash
@@ -113,12 +119,16 @@ files is cheap.
 | Minimum pods | 2 |
 | Maximum pods | 6 |
 | Target | 60% of the CPU request |
-| Scale-down wait | 60 seconds |
+| Scale-down wait | 10 seconds |
 
 Two pods is the floor rather than one, so there is always more than one pod to load
-balance across and a single pod failing cannot take the API down. Scale-down
-normally waits 5 minutes; 60 seconds is used here so the scale back down is short
-enough to show in the demo.
+balance across and a single pod failing cannot take the API down.
+
+Scale-down normally waits 5 minutes. It is set to 10 seconds here so the scale back
+down is short enough to show in the demo. For a real service that would be too
+twitchy: a short dip in traffic would throw away pods that are about to be needed
+again. Even at 10 seconds the pods take about a minute to go, because the CPU
+readings the autoscaler reads lag behind the real load by roughly that long.
 
 The Deployment deliberately has **no `replicas` field**. If it did, Helm and the
 autoscaler would each keep resetting the count the other had set.
@@ -134,13 +144,19 @@ an endpoint that does some pointless maths to burn CPU, because none of the real
 endpoints are heavy enough to move the CPU figure. It also calls `/api/health` and
 prints which pods answered, which shows the load balancing.
 
+`/api/load` exists only for this demo. A public endpoint that burns CPU on request
+is an easy way to attack a real service, so it would either be removed or put behind
+staff authentication before anyone relied on this deployment.
+
 ```bash
 pip install -r infra/loadtest/requirements.txt
 locust -f infra/loadtest/locustfile.py --host https://buddy-finder.duckdns.org
 ```
 
-Open http://localhost:8089 and start 100 users at a spawn rate of 10. In two other
-terminals:
+Open http://localhost:8089 and start 18 users at a spawn rate of 2. That is enough
+to push CPU to about 150%, well over the target, without overloading the pods:
+gunicorn runs only 2 workers per pod, so a much heavier test simply queues requests
+until the load balancer gives up and returns 502s. In two other terminals:
 
 ```bash
 kubectl get hpa -w

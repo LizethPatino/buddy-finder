@@ -9,6 +9,8 @@ backend:
     minReplicas: 2
     maxReplicas: 6
     targetCPU: 60
+    # seconds of low cpu before pods are removed, the default is 300
+    scaleDownWait: 10
   # autopilot bills on requests, so keep them small
   resources:
     requests:

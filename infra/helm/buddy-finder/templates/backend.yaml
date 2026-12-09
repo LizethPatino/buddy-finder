@@ -29,12 +29,15 @@ spec:
             httpGet:
               path: /api/health
               port: 8080
-          # restart the pod if it stops answering
+          # restart the pod if it stops answering, but give it room under load:
+          # the defaults killed healthy pods during the load test
           livenessProbe:
             httpGet:
               path: /api/health
               port: 8080
             initialDelaySeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
 ---
 apiVersion: v1
 kind: Service
