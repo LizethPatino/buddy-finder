@@ -4,7 +4,7 @@ kind: Deployment
 metadata:
   name: backend
 spec:
-  replicas: {{ .Values.backend.replicas }}
+  # no replicas here, the hpa sets it
   selector:
     matchLabels:
       app: backend
