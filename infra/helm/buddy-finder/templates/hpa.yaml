@@ -20,4 +20,4 @@ spec:
   behavior:
     # default is a 5 minute wait, too slow to show in the demo video
     scaleDown:
-      stabilizationWindowSeconds: 60
+      stabilizationWindowSeconds: {{ .Values.backend.autoscaling.scaleDownWait }}
