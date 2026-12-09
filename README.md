@@ -30,7 +30,7 @@ Group mini project for **ECS781P Cloud Computing**, Queen Mary University of Lon
 - **Cloud:** GKE Autopilot built with Terraform, deployed with Helm, HTTPS with a static IP and a managed certificate.
 - **CI/CD:** GitHub Actions runs the tests on every pull request and deploys every merge to `main`.
 
-More detail: [`docs/architecture.md`](docs/architecture.md), [`docs/api.md`](docs/api.md), [`docs/database.md`](docs/database.md).
+More detail: [`docs/architecture.md`](docs/architecture.md), [`docs/api.md`](docs/api.md), [`docs/database.md`](docs/database.md), [`docs/infrastructure.md`](docs/infrastructure.md).
 
 ## Project status
 
@@ -39,7 +39,7 @@ More detail: [`docs/architecture.md`](docs/architecture.md), [`docs/api.md`](doc
 - [x] Map location and weather forecast
 - [x] React website for students and staff
 - [x] Deployed on Google Kubernetes Engine with HTTPS and CI/CD
-- [ ] Autoscaling and load test
+- [x] Autoscaling and load test
 
 ## Run it locally
 
